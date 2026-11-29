@@ -20,3 +20,10 @@ Thumbs.db
 # Google-Zugangsdaten (siehe docs/GOOGLE-EINRICHTUNG.md)
 google-client*.json
 client_secret*.json
+
+# Organizer-Dateien und Exporte mit persönlichen Daten
+*.or6
+*.OR6
+*.or5
+*.OR5
+or6-pruefung/
