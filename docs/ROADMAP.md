@@ -80,7 +80,13 @@ MCP-Schnittstelle für externe KI-Agenten (siehe Phase 7). Später: Anrufe, Gmai
 - [ ] Termin in einen anderen Kalender verschieben
 
 ### Phase 5 – Import der Altdaten
-- [ ] CSV-Import je Bereich mit Feldzuordnung und Vorschau
+- [ ] Direkter Import von Organizer-6-Dateien (.or6), ohne das alte Programm
+  - [x] Verschlüsselung entschlüsselt: jeweils zwei Bytes (big-endian) um ein Bit nach links gedreht; Text in UTF-16LE; Datum als Jahr (u16 LE), Monat, Tag, Stunde, Minute
+  - [x] Termine erkennbar (Beginn, Ende, Betreff)
+  - [ ] Gelöschte und alte Fassungen sowie Palm-Abgleichsreste herausfiltern
+  - [ ] Adressen, Aufgaben, Notizen, Jahrestage, Anrufe zuordnen
+  - [ ] Abgleich mit einem CSV-Export derselben Datei als Prüfstein (nur zum Entwickeln)
+- [ ] CSV-Import je Bereich mit Feldzuordnung und Vorschau (Ausweichweg)
 - [ ] Zeichensatz prüfen (Umlaute, vermutlich Windows-1252)
 - [ ] Wiederkehrende Termine und Jahrestage soweit möglich erkennen
 - [ ] Option: importierte Daten direkt zu Google übertragen
