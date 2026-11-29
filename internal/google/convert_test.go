@@ -83,3 +83,55 @@ func TestRoundTrip(t *testing.T) {
 		t.Error("Termin ohne Zeiten akzeptiert")
 	}
 }
+
+func TestPersonRoundTrip(t *testing.T) {
+	b := "--07-04"
+	local := store.SyncContact{Contact: store.Contact{
+		GivenName: "Carla", FamilyName: "Özdemir", Organization: "Musterkanzlei", JobTitle: "Partnerin",
+		Birthday: &b, Notes: "Notiz",
+		Fields: []store.ContactField{
+			{Kind: "phone", Label: "Mobil", Value: "+49 171 555"},
+			{Kind: "email", Label: "Geschäftlich", Value: "carla@example.org"},
+			{Kind: "address", Label: "Privat", Value: "Elbchaussee 5\n22765 Hamburg"},
+			{Kind: "url", Label: "Blog", Value: "https://example.org"},
+		},
+	}}
+	p := contactToPerson(local)
+	if p.PhoneNumbers[0].Type != "mobile" || p.EmailAddresses[0].Type != "work" || p.Addresses[0].Type != "home" || p.URLs[0].Type != "Blog" {
+		t.Errorf("Typen: %+v %+v %+v %+v", p.PhoneNumbers, p.EmailAddresses, p.Addresses, p.URLs)
+	}
+	if p.Birthdays[0].Date.Year != 0 || p.Birthdays[0].Date.Month != 7 || p.Birthdays[0].Date.Day != 4 {
+		t.Errorf("Geburtstag: %+v", p.Birthdays[0].Date)
+	}
+	back := personToContact(*p)
+	if back.GivenName != "Carla" || back.Organization != "Musterkanzlei" || *back.Birthday != "--07-04" || len(back.Fields) != 4 || back.Notes != "Notiz" {
+		t.Errorf("zurück: %+v", back)
+	}
+	// Leere Listen werden mitgeschickt, damit Google gelöschte Felder auch löscht.
+	empty := contactToPerson(store.SyncContact{Contact: store.Contact{GivenName: "x"}})
+	if empty.PhoneNumbers == nil || empty.Birthdays == nil {
+		t.Error("leere Felder fehlen")
+	}
+	// Nur Firma: kein künstlicher Name.
+	firm := contactToPerson(store.SyncContact{Contact: store.Contact{DisplayName: "Stadtwerke", Organization: "Stadtwerke"}})
+	if len(firm.Names) != 0 || firm.Organizations[0].Name != "Stadtwerke" {
+		t.Errorf("Firma: %+v", firm)
+	}
+}
+
+func TestTaskRoundTrip(t *testing.T) {
+	due := "2026-12-04"
+	done := time.Date(2026, 11, 20, 10, 0, 0, 0, time.UTC)
+	g := taskToGTask(store.SyncTask{Task: store.Task{Title: "Angebot", Notes: "B", Due: &due, Done: true, DoneAt: &done}})
+	if g.Due != "2026-12-04T00:00:00.000Z" || g.Status != "completed" || g.Completed != "2026-11-20T10:00:00Z" {
+		t.Errorf("zu Google: %+v", g)
+	}
+	back := gtaskToTask(*g)
+	if *back.Due != due || !back.Done || !back.DoneAt.Equal(done) {
+		t.Errorf("zurück: %+v", back)
+	}
+	open := gtaskToTask(GTask{Title: "x", Status: "needsAction", Due: "2026-12-31T00:00:00.000Z"})
+	if open.Done || *open.Due != "2026-12-31" {
+		t.Errorf("offen: %+v", open)
+	}
+}

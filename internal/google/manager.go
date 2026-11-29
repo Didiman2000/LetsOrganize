@@ -255,7 +255,7 @@ func (m *Manager) Sync(ctx context.Context, userID int64) (*Report, error) {
 		return nil, fmt.Errorf("Google-Token nicht lesbar – bitte neu verbinden: %w", err)
 	}
 	api := m.NewAPI(m.HTTP, ts)
-	rep, err := syncAllCalendars(ctx, m.Store, api, userID, acc.ID)
+	rep, err := syncAll(ctx, m.Store, api, userID, acc.ID)
 	m.setLast(userID, func(s *Status) {
 		s.LastSync = time.Now()
 		s.Report = rep
@@ -335,6 +335,33 @@ func syncAllCalendars(ctx context.Context, st *store.Store, api *API, userID, ac
 			return rep, err
 		}
 		rep.Problems = append(rep.Problems, fmt.Sprintf("Kalender „%s“: %v", c.Name, err))
+	}
+	return rep, nil
+}
+
+// syncAll gleicht Kalender, Kontakte und Aufgaben ab. Scheitert ein Bereich,
+// laufen die anderen trotzdem; nur ein abgelaufener Zugang bricht alles ab.
+func syncAll(ctx context.Context, st *store.Store, api *API, userID, accountID int64) (*Report, error) {
+	rep, err := syncAllCalendars(ctx, st, api, userID, accountID)
+	if err != nil {
+		if errors.Is(err, ErrRevoked) || IsStatus(err, http.StatusUnauthorized) || ctx.Err() != nil {
+			return rep, err
+		}
+		rep.Problems = append(rep.Problems, fmt.Sprintf("Kalender: %v", err))
+	}
+	for _, part := range []struct {
+		name string
+		run  func(context.Context, *store.Store, *API, int64, int64, *Report) error
+	}{{"Kontakte", SyncContacts}, {"Aufgaben", SyncTasks}} {
+		if err := part.run(ctx, st, api, userID, accountID, rep); err != nil {
+			if errors.Is(err, ErrRevoked) || IsStatus(err, http.StatusUnauthorized) || ctx.Err() != nil {
+				return rep, err
+			}
+			if IsStatus(err, http.StatusForbidden) {
+				err = fmt.Errorf("%w – ist die Schnittstelle im Google-Cloud-Projekt aktiviert und die Berechtigung erteilt?", err)
+			}
+			rep.Problems = append(rep.Problems, fmt.Sprintf("%s: %v", part.name, err))
+		}
 	}
 	return rep, nil
 }

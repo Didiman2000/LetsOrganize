@@ -144,6 +144,7 @@
     "cal.readonly": "read only",
     "cal.readonlyHint": "Read only – appointment from the calendar “{name}”.",
     "cal.moveLater": "The calendar of an existing appointment cannot be changed yet.",
-    "cal.local": "Only in LetsOrganize"
+    "cal.local": "Only in LetsOrganize",
+    "contact.label.other": "Other"
   }
 }

@@ -385,3 +385,195 @@ func TestSyncMultipleCalendars(t *testing.T) {
 		}
 	}
 }
+
+func TestSyncContacts(t *testing.T) {
+	x := newSyncFixture(t)
+	ctx, st, f := x.ctx, x.st, x.f
+
+	type bd = struct {
+		Year  int `json:"year,omitempty"`
+		Month int `json:"month"`
+		Day   int `json:"day"`
+	}
+	anna := f.putPerson(Person{
+		Names:          []PersonName{{GivenName: "Anna", FamilyName: "Ärmel"}},
+		EmailAddresses: []PersonValue{{Value: "anna@example.com", Type: "work"}, {Value: "kaputt-ohne-at", Type: "home"}},
+		PhoneNumbers:   []PersonValue{{Value: "+49 30 1234567", Type: "mobile"}},
+		Addresses:      []PersonAddr{{FormattedValue: "Hauptstr. 1\n10115 Berlin", Type: "work"}},
+		Organizations:  []PersonOrg{{Name: "Beispiel GmbH", Title: "DSB"}},
+		Birthdays:      []PersonBirth{{Date: &bd{Year: 1980, Month: 3, Day: 15}}},
+		Biographies:    []PersonValue2{{Value: "Lieber per Mail"}},
+	})
+	f.putPerson(Person{PhoneNumbers: []PersonValue{{Value: "0800 123"}}}) // nur Nummer
+	f.putPerson(Person{Names: []PersonName{{GivenName: "Bernd"}}, Birthdays: []PersonBirth{{Date: &bd{Month: 12, Day: 24}}}})
+
+	rep := x.sync(t)
+	if rep.Pulled != 3 {
+		t.Errorf("Kontakte geholt: %+v", rep)
+	}
+	list, _ := st.ListContacts(ctx, x.user, "")
+	if len(list) != 3 {
+		t.Fatalf("Kontakte: %+v", list)
+	}
+	var a store.Contact
+	for _, c := range list {
+		if c.FamilyName == "Ärmel" {
+			a = c
+		}
+	}
+	if a.Organization != "Beispiel GmbH" || a.Birthday == nil || *a.Birthday != "1980-03-15" || a.Notes != "Lieber per Mail" {
+		t.Errorf("Anna: %+v", a)
+	}
+	if len(a.Fields) != 3 {
+		t.Errorf("ungültige E-Mail nicht ausgelassen: %+v", a.Fields)
+	}
+	anns, _ := st.ListAnniversaries(ctx, x.user)
+	if len(anns) != 2 {
+		t.Errorf("Geburtstage aus Google-Kontakten: %+v", anns)
+	}
+
+	// Lokal ändern → Google, Bezeichnung „Privat“ wird zu home.
+	a.Fields = append(a.Fields, store.ContactField{Kind: "phone", Label: "Privat", Value: "030 999"})
+	if _, err := st.UpdateContact(ctx, x.user, a); err != nil {
+		t.Fatal(err)
+	}
+	if rep := x.sync(t); rep.Pushed != 1 {
+		t.Errorf("hochladen: %+v", rep)
+	}
+	g := f.person(anna.ResourceName)
+	if len(g.PhoneNumbers) != 2 || g.PhoneNumbers[1].Type != "home" {
+		t.Errorf("bei Google: %+v", g.PhoneNumbers)
+	}
+	if rep := x.sync(t); rep.Pulled != 0 || rep.Pushed != 0 {
+		t.Errorf("Echo: %+v", rep)
+	}
+
+	// Lokal neu → Google.
+	c, err := st.CreateContact(ctx, x.user, store.Contact{GivenName: "Carla", FamilyName: "Özdemir",
+		Birthday: ptrStr("--07-04"), Fields: []store.ContactField{{Kind: "email", Label: "Geschäftlich", Value: "carla@example.org"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	x.sync(t)
+	var carla *Person
+	f.mu.Lock()
+	for _, p := range f.people {
+		if len(p.Names) > 0 && p.Names[0].GivenName == "Carla" {
+			carla = p
+		}
+	}
+	f.mu.Unlock()
+	if carla == nil || carla.EmailAddresses[0].Type != "work" || carla.Birthdays[0].Date.Year != 0 || carla.Birthdays[0].Date.Month != 7 {
+		t.Fatalf("Carla bei Google: %+v", carla)
+	}
+
+	// Bei Google gelöscht → lokal weg; lokal gelöscht → bei Google weg.
+	f.mu.Lock()
+	gone := *f.people[anna.ResourceName]
+	gone.Metadata = &PersonMeta{Deleted: true}
+	f.touchPerson(&gone)
+	f.mu.Unlock()
+	if rep := x.sync(t); rep.Deleted != 1 {
+		t.Errorf("Löschung von Google: %+v", rep)
+	}
+	if err := st.DeleteContact(ctx, x.user, c.ID); err != nil {
+		t.Fatal(err)
+	}
+	if rep := x.sync(t); rep.Removed != 1 {
+		t.Errorf("Löschung zu Google: %+v", rep)
+	}
+	if p := f.person(carla.ResourceName); p == nil || !p.Metadata.Deleted {
+		t.Error("Carla bei Google nicht gelöscht")
+	}
+	if list, _ := st.ListContacts(ctx, x.user, ""); len(list) != 2 {
+		t.Errorf("nach Löschungen: %d Kontakte", len(list))
+	}
+
+	// Abgelaufenes Sync-Token → vollständiger Abgleich ohne Doppelte.
+	acc, _ := st.GoogleAccountOf(ctx, x.user)
+	st.SetSyncState(ctx, acc.ID, "contacts", "expired")
+	x.sync(t)
+	if list, _ := st.ListContacts(ctx, x.user, ""); len(list) != 2 {
+		t.Errorf("nach vollem Abgleich: %d Kontakte", len(list))
+	}
+}
+
+func ptrStr(s string) *string { return &s }
+
+func TestSyncTasks(t *testing.T) {
+	x := newSyncFixture(t)
+	ctx, st, f := x.ctx, x.st, x.f
+
+	offen := f.putTask(GTask{Title: "Angebot prüfen", Notes: "Kunde B", Due: "2026-12-04T00:00:00.000Z"})
+	f.putTask(GTask{Title: "Erledigt", Status: "completed", Completed: "2026-11-20T10:00:00Z"})
+	if rep := x.sync(t); rep.Pulled != 2 {
+		t.Errorf("geholt: %+v", rep)
+	}
+	open, _ := st.ListTasks(ctx, x.user, store.TasksOpen, 0)
+	done, _ := st.ListTasks(ctx, x.user, store.TasksDone, 0)
+	if len(open) != 1 || open[0].Due == nil || *open[0].Due != "2026-12-04" || len(done) != 1 {
+		t.Fatalf("Aufgaben: %+v / %+v", open, done)
+	}
+
+	// Priorität lokal setzen und abhaken → Google bekommt den Status, Priorität bleibt lokal.
+	task := open[0]
+	task.Priority = 3
+	if _, err := st.UpdateTask(ctx, x.user, task); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := st.SetTaskDone(ctx, x.user, task.ID, true); err != nil {
+		t.Fatal(err)
+	}
+	if rep := x.sync(t); rep.Pushed != 1 {
+		t.Errorf("hochladen: %+v", rep)
+	}
+	if g := f.task(offen.ID); g.Status != "completed" || g.Completed == "" {
+		t.Errorf("bei Google: %+v", g)
+	}
+	if rep := x.sync(t); rep.Pulled != 0 {
+		t.Errorf("Echo: %+v", rep)
+	}
+
+	// Bei Google wieder geöffnet → lokal offen, Priorität erhalten.
+	g := f.task(offen.ID)
+	g.Status, g.Completed = "needsAction", ""
+	f.putTask(*g)
+	x.sync(t)
+	got, _ := st.GetTask(ctx, x.user, task.ID)
+	if got.Done || got.Priority != 3 {
+		t.Errorf("wieder geöffnet: %+v", got)
+	}
+
+	// Lokal neu und lokal gelöscht.
+	nt, _ := st.CreateTask(ctx, x.user, store.Task{Title: "Roadmap besprechen", Due: ptrStr("2026-12-10")})
+	x.sync(t)
+	var remote *GTask
+	f.mu.Lock()
+	for _, gt := range f.tasks {
+		if gt.Title == "Roadmap besprechen" {
+			remote = gt
+		}
+	}
+	f.mu.Unlock()
+	if remote == nil || remote.Due != "2026-12-10T00:00:00.000Z" {
+		t.Fatalf("neue Aufgabe bei Google: %+v", remote)
+	}
+	st.DeleteTask(ctx, x.user, nt.ID)
+	if rep := x.sync(t); rep.Removed != 1 {
+		t.Errorf("Löschen: %+v", rep)
+	}
+	if !f.task(remote.ID).Deleted {
+		t.Error("bei Google nicht gelöscht")
+	}
+
+	// Bei Google gelöscht → lokal weg.
+	g = f.task(offen.ID)
+	g.Deleted = true
+	f.putTask(*g)
+	if rep := x.sync(t); rep.Deleted != 1 {
+		t.Errorf("Löschung von Google: %+v", rep)
+	}
+	if _, err := st.GetTask(ctx, x.user, task.ID); err == nil {
+		t.Error("bei Google gelöschte Aufgabe noch da")
+	}
+}

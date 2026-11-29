@@ -144,6 +144,7 @@
     "cal.readonly": "للقراءة فقط",
     "cal.readonlyHint": "للقراءة فقط – موعد من التقويم «{name}».",
     "cal.moveLater": "لا يمكن بعد تغيير تقويم موعد موجود.",
-    "cal.local": "في LetsOrganize فقط"
+    "cal.local": "في LetsOrganize فقط",
+    "contact.label.other": "أخرى"
   }
 }

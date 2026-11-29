@@ -1123,9 +1123,14 @@
     }
   }
 
+  // Bezeichnungen von Google (work, home, mobile, other) in der Sprache anzeigen.
+  const labelText = (label) => {
+    const key = `contact.label.${label}`;
+    return label && messages[key] ? messages[key] : label;
+  };
   const fieldText = (f) => {
     const kind = t(`contact.kind.${f.kind}`);
-    return f.label ? `${kind} (${f.label})` : kind;
+    return f.label ? `${kind} (${labelText(f.label)})` : kind;
   };
 
   function fieldValue(f) {
@@ -1217,7 +1222,7 @@
       ...["phone", "email", "address", "url"].map((k) => el("option", { value: k }, t(`contact.kind.${k}`))));
     kind.value = f.kind;
     const label = el("input", { name: "fieldLabel", list: "contact-labels", maxlength: "100", placeholder: t("contact.label"), "aria-label": t("contact.label") });
-    label.value = f.label || "";
+    label.value = labelText(f.label || "");
     const value = el(f.kind === "address" ? "textarea" : "input", { name: "fieldValue", maxlength: "2000", rows: "2", placeholder: t("contact.value"), "aria-label": t("contact.value") });
     value.value = f.value || "";
     const row = el("div", { class: "field-row" }, kind, label, value,

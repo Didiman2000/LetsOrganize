@@ -71,8 +71,9 @@ MCP-Schnittstelle für externe KI-Agenten (siehe Phase 7). Später: Anrufe, Gmai
 ### Phase 4 – Google-Abgleich
 - [x] OAuth-Anmeldung (Desktop-Client, PKCE, Rückleitung auf 127.0.0.1), Token mit AES-256-GCM verschlüsselt (Schlüssel secret.key im Datenordner), automatische Erneuerung, Trennen mit Widerruf
 - [x] Kalender: Abgleich des Hauptkalenders in beide Richtungen alle 5 Minuten und per Knopf (Sync-Token, ETags, Serien mit RRULE/EXDATE, verschobene und abgesagte Einzeltermine, Migration 0004)
-- [ ] Kontakte: People API, Geburtstage → Jahrestage
-- [ ] Aufgaben: Google Tasks
+- [x] Kontakte: „Meine Kontakte“ über die People API in beide Richtungen (Sync-Token, ETag), Telefon/E-Mail/Anschrift/Webseite mit Bezeichnungen, Firma, Geburtstag mit oder ohne Jahr → Jahrestage
+- [x] Aufgaben: Standardliste von Google Tasks in beide Richtungen (erledigt, Fälligkeit, Notiz); Priorität bleibt lokal
+- [ ] Weitere Aufgabenlisten, Kontaktgruppen
 - [x] Konfliktregel: jüngere Änderung gewinnt; bei Google gelöscht, lokal geändert → neu anlegen
 - [x] Offline-Betrieb: lokale Änderungen werden vorgemerkt und beim nächsten Abgleich übertragen
 - [x] Mehrere Kalender: Kalenderliste von Google, Auswahl je Kalender, Farben, Kalenderwahl beim Anlegen, nur lesbare Kalender (Migration 0005)

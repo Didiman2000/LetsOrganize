@@ -24,11 +24,17 @@ type API struct {
 	HTTP        *http.Client
 	Token       TokenSource
 	CalendarURL string // https://www.googleapis.com/calendar/v3
+	PeopleURL   string // https://people.googleapis.com/v1
+	TasksURL    string // https://tasks.googleapis.com/tasks/v1
 }
 
 // NewAPI erzeugt einen API-Zugang mit den echten Google-Adressen.
 func NewAPI(hc *http.Client, ts TokenSource) *API {
-	return &API{HTTP: hc, Token: ts, CalendarURL: "https://www.googleapis.com/calendar/v3"}
+	return &API{HTTP: hc, Token: ts,
+		CalendarURL: "https://www.googleapis.com/calendar/v3",
+		PeopleURL:   "https://people.googleapis.com/v1",
+		TasksURL:    "https://tasks.googleapis.com/tasks/v1",
+	}
 }
 
 // StatusError ist eine Fehlerantwort von Google.
