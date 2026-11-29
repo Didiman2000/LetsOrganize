@@ -55,6 +55,16 @@ Deine Google-Kalender werden in beide Richtungen abgeglichen (welche, stellst du
 
 Das Google-Token liegt verschlüsselt in der Datenbank; der Schlüssel `secret.key` liegt im Datenordner. Den Datenordner daher nicht in geteilte Cloud-Ordner legen.
 
+## Daten aus Lotus Organizer übernehmen
+
+LetsOrganize liest Dateien von Lotus Organizer 6 (`.or6`) direkt – das alte Programm wird dafür nicht gebraucht. Zum Prüfen, was in einer Datei steht:
+
+```sh
+go run ./cmd/or6lesen MeinOrganizer.or6
+```
+
+Bisher werden Kalender, Aktivitäten, Jahrestage und Anrufe gelesen; Adressen, Notizen und Planer folgen, danach der Import in LetsOrganize. Wie das Dateiformat aufgebaut ist, steht am Anfang von `internal/or6/or6.go`.
+
 ## Themen
 
 Ein Thema ist ein Ordner mit einer `theme.json`. Mitgeliefert werden `themes/leder-ringbuch` (Standard) und `themes/nachtblau-leinen`. Eigene Themen kommen in den Unterordner `themes` des Datenordners; ein eigenes Thema mit gleicher ID ersetzt das mitgelieferte.
@@ -107,6 +117,8 @@ internal/store         Datenbank, Migrationen, Benutzer
 internal/recur         Wiederholungsregeln (RRULE)
 internal/google        Anmeldung bei Google und Abgleich
 internal/secret        Verschlüsselung der Tokens
+internal/or6           Leser für Lotus-Organizer-6-Dateien
+cmd/or6lesen           Werkzeug: Inhalt einer .or6-Datei anzeigen
 internal/store/migrations  Schema als nummerierte SQL-Dateien
 internal/themes        Themen
 locales/               Übersetzungen

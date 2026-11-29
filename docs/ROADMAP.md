@@ -82,10 +82,11 @@ MCP-Schnittstelle für externe KI-Agenten (siehe Phase 7). Später: Anrufe, Gmai
 ### Phase 5 – Import der Altdaten
 - [ ] Direkter Import von Organizer-6-Dateien (.or6), ohne das alte Programm
   - [x] Verschlüsselung entschlüsselt: jeweils zwei Bytes (big-endian) um ein Bit nach links gedreht; Text in UTF-16LE; Datum als Jahr (u16 LE), Monat, Tag, Stunde, Minute
-  - [x] Termine erkennbar (Beginn, Ende, Betreff)
-  - [ ] Gelöschte und alte Fassungen sowie Palm-Abgleichsreste herausfiltern
-  - [ ] Adressen, Aufgaben, Notizen, Jahrestage, Anrufe zuordnen
-  - [ ] Abgleich mit einem CSV-Export derselben Datei als Prüfstein (nur zum Entwickeln)
+  - [x] Blockspeicher und Datensatzformat verstanden (Tabellen, Feldverzeichnis); gelöschte und überholte Blöcke werden übersprungen
+  - [x] Kalender, Aktivitäten, Jahrestage, Anrufe lesen (internal/or6, Werkzeug cmd/or6lesen) – geprüft gegen Export: 24/24, 37/37, 152/152, 16/16
+  - [x] Umlaute im alten DOS-Zeichensatz (Palm-Abgleich) reparieren
+  - [ ] Adressen, Notizen, Planer lesen
+  - [ ] Import in LetsOrganize mit Vorschau (Doppelte erkennen)
 - [ ] CSV-Import je Bereich mit Feldzuordnung und Vorschau (Ausweichweg)
 - [ ] Zeichensatz prüfen (Umlaute, vermutlich Windows-1252)
 - [ ] Wiederkehrende Termine und Jahrestage soweit möglich erkennen
