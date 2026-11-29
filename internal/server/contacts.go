@@ -19,7 +19,11 @@ func (s *Server) routesContacts() {
 
 // GET /api/contacts?q=suchtext
 func (s *Server) handleListContacts(w http.ResponseWriter, r *http.Request) {
-	list, err := s.cfg.Store.ListContacts(r.Context(), s.userID(r), r.URL.Query().Get("q"))
+	reg, ok := registerParam(w, r)
+	if !ok {
+		return
+	}
+	list, err := s.cfg.Store.ListContactsIn(r.Context(), s.userID(r), reg, r.URL.Query().Get("q"))
 	if err != nil {
 		s.storeError(w, err)
 		return

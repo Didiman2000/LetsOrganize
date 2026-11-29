@@ -17,12 +17,13 @@ import (
 
 // Anniversary ist ein eigener Jahrestag (z. B. Hochzeitstag, Firmenjubiläum).
 type Anniversary struct {
-	ID        int64     `json:"id"`
-	Title     string    `json:"title"`
-	Month     int       `json:"month"`
-	Day       int       `json:"day"`
-	Year      *int      `json:"year,omitempty"` // Ursprungsjahr, wenn bekannt
-	UpdatedAt time.Time `json:"updatedAt"`
+	ID         int64     `json:"id"`
+	Title      string    `json:"title"`
+	Month      int       `json:"month"`
+	Day        int       `json:"day"`
+	Year       *int      `json:"year,omitempty"`       // Ursprungsjahr, wenn bekannt
+	RegisterID int64     `json:"registerId,omitempty"` // 0 = Standardregister; nur beim Anlegen wirksam
+	UpdatedAt  time.Time `json:"updatedAt"`
 }
 
 // AnniversaryItem ist ein Eintrag in der Jahrestage-Übersicht: entweder ein
@@ -87,9 +88,21 @@ func (s *Store) GetAnniversary(ctx context.Context, userID, id int64) (*Annivers
 // ListAnniversaries liefert eigene Jahrestage und Geburtstage aus dem
 // Adressbuch, sortiert nach Monat und Tag.
 func (s *Store) ListAnniversaries(ctx context.Context, userID int64) ([]AnniversaryItem, error) {
+	return s.ListAnniversariesIn(ctx, userID, 0)
+}
+
+// ListAnniversariesIn liefert die Jahrestage eines Registers. Nur das
+// Standardregister zeigt zusätzlich die Geburtstage aus dem Adressbuch.
+func (s *Store) ListAnniversariesIn(ctx context.Context, userID, registerID int64) ([]AnniversaryItem, error) {
+	reg, regArgs, err := s.registerClause(ctx, userID, "anniversaries", registerID)
+	if err != nil {
+		return nil, err
+	}
+	withBirthdays := len(regArgs) == 0
 	out := []AnniversaryItem{}
 	rows, err := s.DB.QueryContext(ctx,
-		`SELECT id, title, month, day, year, updated_at FROM anniversaries WHERE user_id = ? AND deleted_at IS NULL`, userID)
+		`SELECT id, title, month, day, year, updated_at FROM anniversaries WHERE user_id = ? AND deleted_at IS NULL`+reg,
+		append([]any{userID}, regArgs...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -106,6 +119,10 @@ func (s *Store) ListAnniversaries(ctx context.Context, userID int64) ([]Annivers
 		return nil, err
 	}
 
+	if !withBirthdays {
+		sortAnniversaries(out)
+		return out, nil
+	}
 	brows, err := s.DB.QueryContext(ctx,
 		`SELECT id, display_name, birthday FROM contacts
 		  WHERE user_id = ? AND deleted_at IS NULL AND birthday IS NOT NULL AND birthday <> ''`, userID)
@@ -126,6 +143,11 @@ func (s *Store) ListAnniversaries(ctx context.Context, userID int64) ([]Annivers
 	if err := brows.Err(); err != nil {
 		return nil, err
 	}
+	sortAnniversaries(out)
+	return out, nil
+}
+
+func sortAnniversaries(out []AnniversaryItem) {
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].Month != out[j].Month {
 			return out[i].Month < out[j].Month
@@ -135,7 +157,6 @@ func (s *Store) ListAnniversaries(ctx context.Context, userID int64) ([]Annivers
 		}
 		return out[i].Title < out[j].Title
 	})
-	return out, nil
 }
 
 // birthdayItem zerlegt YYYY-MM-DD oder --MM-DD.
@@ -171,10 +192,14 @@ func (s *Store) CreateAnniversary(ctx context.Context, userID int64, a Anniversa
 	if err := a.normalize(); err != nil {
 		return nil, err
 	}
+	reg, err := s.registerValue(ctx, userID, "anniversaries", a.RegisterID)
+	if err != nil {
+		return nil, err
+	}
 	now := formatTime(time.Now())
 	res, err := s.DB.ExecContext(ctx,
-		`INSERT INTO anniversaries (user_id, title, month, day, year, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		userID, a.Title, a.Month, a.Day, nullable(a.Year), now, now)
+		`INSERT INTO anniversaries (user_id, title, month, day, year, register_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+		userID, a.Title, a.Month, a.Day, nullable(a.Year), reg, now, now)
 	if err != nil {
 		return nil, fmt.Errorf("Jahrestag anlegen: %w", err)
 	}

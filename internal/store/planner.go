@@ -19,12 +19,13 @@ var PlannerColors = []string{"red", "orange", "green", "blue", "purple", "brown"
 
 // PlannerEntry ist ein Zeitraum im Jahresplaner, z. B. Urlaub.
 type PlannerEntry struct {
-	ID        int64     `json:"id"`
-	Title     string    `json:"title"`
-	FirstDay  string    `json:"firstDay"` // YYYY-MM-DD
-	LastDay   string    `json:"lastDay"`  // YYYY-MM-DD, einschließlich
-	Color     string    `json:"color"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	ID         int64     `json:"id"`
+	Title      string    `json:"title"`
+	FirstDay   string    `json:"firstDay"` // YYYY-MM-DD
+	LastDay    string    `json:"lastDay"`  // YYYY-MM-DD, einschließlich
+	Color      string    `json:"color"`
+	RegisterID int64     `json:"registerId,omitempty"` // 0 = Standardregister; nur beim Anlegen wirksam
+	UpdatedAt  time.Time `json:"updatedAt"`
 }
 
 func (p *PlannerEntry) normalize() error {
@@ -80,14 +81,23 @@ const plannerColumns = `id, title, first_day, last_day, color, updated_at`
 
 // ListPlanner liefert alle Einträge, die das Jahr year berühren.
 func (s *Store) ListPlanner(ctx context.Context, userID int64, year int) ([]PlannerEntry, error) {
+	return s.ListPlannerIn(ctx, userID, 0, year)
+}
+
+// ListPlannerIn liefert die Einträge eines Planer-Registers (0 = Standardregister).
+func (s *Store) ListPlannerIn(ctx context.Context, userID, registerID int64, year int) ([]PlannerEntry, error) {
+	reg, regArgs, err := s.registerClause(ctx, userID, "planner", registerID)
+	if err != nil {
+		return nil, err
+	}
 	if year < 1900 || year > 2200 {
 		return nil, &ValidationError{"year", "ungültiges Jahr"}
 	}
 	from, to := fmt.Sprintf("%04d-01-01", year), fmt.Sprintf("%04d-12-31", year)
 	rows, err := s.DB.QueryContext(ctx,
 		`SELECT `+plannerColumns+` FROM planner_entries
-		  WHERE user_id = ? AND deleted_at IS NULL AND first_day <= ? AND last_day >= ?
-		  ORDER BY first_day, id`, userID, to, from)
+		  WHERE user_id = ? AND deleted_at IS NULL AND first_day <= ? AND last_day >= ?`+reg+`
+		  ORDER BY first_day, id`, append([]any{userID, to, from}, regArgs...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -114,10 +124,14 @@ func (s *Store) CreatePlanner(ctx context.Context, userID int64, p PlannerEntry)
 	if err := p.normalize(); err != nil {
 		return nil, err
 	}
+	reg, err := s.registerValue(ctx, userID, "planner", p.RegisterID)
+	if err != nil {
+		return nil, err
+	}
 	now := formatTime(time.Now())
 	res, err := s.DB.ExecContext(ctx,
-		`INSERT INTO planner_entries (user_id, title, first_day, last_day, color, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?)`, userID, p.Title, p.FirstDay, p.LastDay, p.Color, now, now)
+		`INSERT INTO planner_entries (user_id, title, first_day, last_day, color, register_id, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, userID, p.Title, p.FirstDay, p.LastDay, p.Color, reg, now, now)
 	if err != nil {
 		return nil, fmt.Errorf("Planer-Eintrag anlegen: %w", err)
 	}

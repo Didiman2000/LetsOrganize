@@ -147,9 +147,12 @@ func (s *Server) prefs(w http.ResponseWriter, r *http.Request) (lang, theme stri
 }
 
 type tabView struct {
-	ID    string
-	Label string
-	Paper string
+	ID       string // Registertyp
+	Register int64  // 0 ohne Datenbank
+	Label    string
+	Paper    string
+	Color    string // eigene Farbe des Registers (Planerfarbe oder #rrggbb), sonst leer
+	Default  bool
 }
 
 func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
@@ -161,8 +164,23 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	th := s.themes.Get(themeID)
 
 	tabs := make([]tabView, 0, len(themes.Sections))
-	for _, id := range themes.Sections {
-		tabs = append(tabs, tabView{ID: id, Label: s.lang.T(lang, "tab."+id), Paper: th.Paper[id]})
+	if s.cfg.Store != nil {
+		regs, err := s.cfg.Store.ListRegisters(r.Context(), s.userID(r))
+		if err != nil {
+			log.Printf("Register: %v", err)
+		}
+		for _, rg := range regs {
+			label := rg.Name
+			if label == "" {
+				label = s.lang.T(lang, "tab."+rg.Kind)
+			}
+			tabs = append(tabs, tabView{ID: rg.Kind, Register: rg.ID, Label: label, Paper: th.Paper[rg.Kind], Color: rg.Color, Default: rg.Default})
+		}
+	}
+	if len(tabs) == 0 {
+		for _, id := range themes.Sections {
+			tabs = append(tabs, tabView{ID: id, Label: s.lang.T(lang, "tab."+id), Paper: th.Paper[id], Default: true})
+		}
 	}
 
 	data := map[string]any{

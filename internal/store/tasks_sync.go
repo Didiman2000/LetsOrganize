@@ -60,7 +60,7 @@ func (s *Store) TaskByRemote(ctx context.Context, userID int64, listID, remoteID
 func (s *Store) DirtyTasks(ctx context.Context, userID int64, listID string) ([]SyncTask, error) {
 	rows, err := s.DB.QueryContext(ctx,
 		`SELECT `+syncTaskColumns+` FROM tasks
-		  WHERE user_id = ? AND dirty = 1 AND (list_id = ? OR list_id = '') ORDER BY id`, userID, listID)
+		  WHERE user_id = ? AND dirty = 1 AND register_id IS NULL AND (list_id = ? OR list_id = '') ORDER BY id`, userID, listID)
 	if err != nil {
 		return nil, err
 	}

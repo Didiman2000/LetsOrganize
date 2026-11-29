@@ -48,7 +48,8 @@
           <section class="page page-end" id="page-end"></section>
         </div>
         <nav class="tabs" aria-label="{{t .Lang "tabs.label"}}">
-          {{range .Tabs}}<button type="button" class="tab" data-tab="{{.ID}}" data-paper="{{.Paper}}"><span>{{.Label}}</span></button>{{end}}
+          {{range .Tabs}}<button type="button" class="tab" data-tab="{{.ID}}" data-register="{{.Register}}" data-paper="{{.Paper}}" data-color="{{.Color}}"{{if .Default}} data-default{{end}}><span>{{.Label}}</span></button>{{end}}
+          <button type="button" class="tab tab-manage" id="manage-registers" title="{{t .Lang "reg.manage"}}" aria-label="{{t .Lang "reg.manage"}}"><span>+</span></button>
         </nav>
       </div>
     </div>
@@ -233,6 +234,60 @@
         <button type="submit" value="cancel">{{t .Lang "google.close"}}</button>
         <button type="button" class="primary" data-action="connect" hidden>{{t .Lang "google.connect"}}</button>
         <button type="button" class="primary" data-action="sync" hidden>{{t .Lang "google.sync"}}</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="event-dialog call-dialog" id="call-dialog">
+    <form method="dialog" novalidate>
+      <h2 class="dialog-title"></h2>
+      <label class="wide">{{t .Lang "call.person"}}<input name="person" list="call-people" maxlength="500" autocomplete="off"></label>
+      <datalist id="call-people"></datalist>
+      <div class="row">
+        <label>{{t .Lang "call.phone"}}<input name="phone" type="tel" maxlength="100" autocomplete="off"></label>
+        <label>{{t .Lang "call.status"}}<select name="status">
+          <option value="planned">{{t .Lang "call.planned"}}</option>
+          <option value="callback">{{t .Lang "call.callback"}}</option>
+          <option value="done">{{t .Lang "call.done"}}</option>
+        </select></label>
+      </div>
+      <div class="row">
+        <label>{{t .Lang "call.at"}}<input type="date" name="date" required></label>
+        <label>{{t .Lang "call.time"}}<input type="time" name="time"></label>
+      </div>
+      <label class="wide">{{t .Lang "event.notes"}}<textarea name="notes" rows="3" maxlength="20000"></textarea></label>
+      <p class="dialog-error" role="alert"></p>
+      <div class="buttons">
+        <button type="button" class="danger" data-action="delete">{{t .Lang "event.delete"}}</button>
+        <span class="spacer"></span>
+        <button type="submit" value="cancel" formnovalidate>{{t .Lang "event.cancel"}}</button>
+        <button type="submit" value="save" class="primary">{{t .Lang "event.save"}}</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="event-dialog register-dialog" id="register-dialog">
+    <form method="dialog" novalidate>
+      <h2 class="dialog-title">{{t .Lang "reg.title"}}</h2>
+      <p class="register-hint">{{t .Lang "reg.hint"}}</p>
+      <ul class="register-list"></ul>
+      <fieldset>
+        <legend>{{t .Lang "reg.new"}}</legend>
+        <div class="row">
+          <label>{{t .Lang "reg.kind"}}<select name="kind"></select></label>
+          <label>{{t .Lang "reg.name"}}<input name="newName" maxlength="60" autocomplete="off"></label>
+          <label>{{t .Lang "reg.color"}}<select name="newColor">
+            <option value="">{{t .Lang "reg.themeColor"}}</option>
+            <option value="red">red</option><option value="orange">orange</option><option value="green">green</option>
+            <option value="blue">blue</option><option value="purple">purple</option><option value="brown">brown</option>
+          </select></label>
+        </div>
+        <div class="buttons"><span class="spacer"></span><button type="button" class="primary" data-action="add">{{t .Lang "reg.add"}}</button></div>
+      </fieldset>
+      <p class="dialog-error" role="alert"></p>
+      <div class="buttons">
+        <span class="spacer"></span>
+        <button type="submit" value="cancel">{{t .Lang "google.close"}}</button>
       </div>
     </form>
   </dialog>

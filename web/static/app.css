@@ -657,6 +657,32 @@ body[data-tab-shape="notched"] .tab { border-start-end-radius: 14px 4px; border-
 .google-calendars .swatch { background: var(--cal-color, #9a9a9a); border-radius: 3px; }
 .google-calendars .role { color: var(--lo-color-ink-soft); font-size: 12px; }
 
+/* ---------- Anrufe und Register ---------- */
+
+.tab[data-tab="calls"] { --tab-color: var(--lo-tab-calls); }
+.binder[data-section="calls"] { --section-color: var(--lo-tab-calls); }
+.tab.tab-manage { flex: 0 0 36px; max-block-size: 36px; opacity: 0.75; --tab-color: var(--lo-color-cover-dark); }
+.tab.tab-manage span { writing-mode: horizontal-tb; font-size: 20px; }
+.tab.tab-manage:hover { opacity: 1; }
+.call-phone { flex: none; font-size: 13px; color: var(--lo-color-ink-soft); text-decoration-color: var(--section-color); }
+.call.status-callback .task-title { font-weight: bold; }
+.call-dialog { border-block-start-color: var(--lo-tab-calls); }
+.call-dialog h2 { color: var(--lo-tab-calls); }
+.call-dialog .buttons .primary { background: var(--lo-tab-calls); border-color: var(--lo-tab-calls); }
+.register-dialog { inline-size: min(720px, calc(100vw - 32px)); border-block-start-color: var(--lo-color-cover); }
+.register-dialog form { max-block-size: calc(100vh - 60px); overflow-y: auto; }
+.register-hint { margin: 0; font-size: 13px; color: var(--lo-color-ink-soft); }
+.register-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.register-row { display: grid; grid-template-columns: 140px 1fr 120px 32px 32px auto; gap: 6px; align-items: center; }
+.register-row input, .register-row select { font: inherit; font-size: 14px; padding: 4px 6px; border: 1px solid var(--lo-color-line); border-radius: 4px; background: #fff; color: var(--lo-color-ink); }
+.register-row button { font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--lo-color-line); border-radius: 4px; background: var(--lo-color-paper); cursor: pointer; }
+.register-row .danger { color: var(--lo-color-accent); }
+.register-kind { font-size: 13px; }
+.register-kind small { color: var(--lo-color-ink-soft); }
+.register-dialog fieldset { margin: 0; padding: 10px; border: 1px solid var(--lo-color-line); border-radius: 6px; }
+.register-dialog legend { padding-inline: 4px; font-size: 13px; color: var(--lo-color-ink-soft); }
+@media (max-width: 620px) { .register-row { grid-template-columns: 1fr 1fr; } }
+
 /* ---------- Rechts nach links ---------- */
 
 [dir="rtl"] .page-start::after { background: linear-gradient(to left,  transparent, rgba(0, 0, 0, 0.13)); }

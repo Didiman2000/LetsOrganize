@@ -43,7 +43,11 @@ func (s *Server) handleListTasks(w http.ResponseWriter, r *http.Request) {
 		}
 		limit = n
 	}
-	tasks, err := s.cfg.Store.ListTasks(r.Context(), s.userID(r), filter, limit)
+	reg, ok := registerParam(w, r)
+	if !ok {
+		return
+	}
+	tasks, err := s.cfg.Store.ListTasksIn(r.Context(), s.userID(r), reg, filter, limit)
 	if err != nil {
 		s.storeError(w, err)
 		return

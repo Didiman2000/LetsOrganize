@@ -26,7 +26,7 @@ import (
 const Default = "leder-ringbuch"
 
 // Sections sind die Abschnitte (Register) des Organizers in fester Reihenfolge.
-var Sections = []string{"calendar", "todo", "addresses", "notes", "planner", "anniversaries"}
+var Sections = []string{"calendar", "todo", "addresses", "notes", "planner", "anniversaries", "calls"}
 
 var (
 	tabShapes  = map[string]bool{"rounded": true, "square": true, "notched": true}

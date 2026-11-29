@@ -36,7 +36,8 @@
     "addresses": "#27ae60",
     "notes": "#2980b9",
     "planner": "#8e44ad",
-    "anniversaries": "#b9975b"
+    "anniversaries": "#b9975b",
+    "calls": "#16a085"
   },
   "tabShape": "square",
   "paper": {
@@ -45,6 +46,7 @@
     "addresses": "lined",
     "notes": "grid",
     "planner": "plain",
-    "anniversaries": "plain"
+    "anniversaries": "plain",
+    "calls": "lined"
   }
 }

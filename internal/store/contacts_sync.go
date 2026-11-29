@@ -72,7 +72,7 @@ func (s *Store) ContactByRemote(ctx context.Context, userID int64, remoteID stri
 
 // DirtyContacts liefert lokal geänderte oder gelöschte Kontakte.
 func (s *Store) DirtyContacts(ctx context.Context, userID int64) ([]SyncContact, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT `+syncContactColumns+` FROM contacts WHERE user_id = ? AND dirty = 1 ORDER BY id`, userID)
+	rows, err := s.DB.QueryContext(ctx, `SELECT `+syncContactColumns+` FROM contacts WHERE user_id = ? AND dirty = 1 AND register_id IS NULL ORDER BY id`, userID)
 	if err != nil {
 		return nil, err
 	}

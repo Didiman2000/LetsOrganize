@@ -32,7 +32,8 @@ type Contact struct {
 	Birthday     *string        `json:"birthday,omitempty"` // YYYY-MM-DD oder --MM-DD (ohne Jahr)
 	Notes        string         `json:"notes"`
 	Fields       []ContactField `json:"fields"`
-	Letter       string         `json:"letter"` // Register, unter dem der Kontakt steht
+	Letter       string         `json:"letter"`               // Register, unter dem der Kontakt steht
+	RegisterID   int64          `json:"registerId,omitempty"` // 0 = Standardregister; nur beim Anlegen wirksam
 	UpdatedAt    time.Time      `json:"updatedAt"`
 }
 
@@ -175,8 +176,17 @@ func scanContact(row interface{ Scan(...any) error }) (*Contact, error) {
 // Mit search werden nur Kontakte geliefert, deren Name, Firma oder ein Feld
 // den Text enthält (Groß-/Kleinschreibung egal).
 func (s *Store) ListContacts(ctx context.Context, userID int64, search string) ([]Contact, error) {
-	q := `SELECT ` + contactColumns + ` FROM contacts c WHERE user_id = ? AND deleted_at IS NULL`
-	args := []any{userID}
+	return s.ListContactsIn(ctx, userID, 0, search)
+}
+
+// ListContactsIn liefert die Kontakte eines Adressregisters (0 = Standardregister).
+func (s *Store) ListContactsIn(ctx context.Context, userID, registerID int64, search string) ([]Contact, error) {
+	reg, regArgs, err := s.registerClause(ctx, userID, "addresses", registerID)
+	if err != nil {
+		return nil, err
+	}
+	q := `SELECT ` + contactColumns + ` FROM contacts c WHERE user_id = ? AND deleted_at IS NULL` + reg
+	args := append([]any{userID}, regArgs...)
 	if search = strings.TrimSpace(search); search != "" {
 		if utf8.RuneCountInString(search) > 200 {
 			return nil, &ValidationError{"q", "Suchtext zu lang"}
@@ -273,6 +283,10 @@ func (s *Store) CreateContact(ctx context.Context, userID int64, c Contact) (*Co
 	if err := c.normalize(); err != nil {
 		return nil, err
 	}
+	reg, err := s.registerValue(ctx, userID, "addresses", c.RegisterID)
+	if err != nil {
+		return nil, err
+	}
 	tx, err := s.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return nil, err
@@ -281,10 +295,10 @@ func (s *Store) CreateContact(ctx context.Context, userID int64, c Contact) (*Co
 	now := formatTime(time.Now())
 	res, err := tx.ExecContext(ctx,
 		`INSERT INTO contacts (user_id, given_name, family_name, display_name, sort_key, organization, job_title,
-		                       birthday, notes, dirty, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+		                       birthday, notes, register_id, dirty, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
 		userID, c.GivenName, c.FamilyName, c.DisplayName, sortKey(&c), c.Organization, c.JobTitle,
-		nullable(c.Birthday), c.Notes, now, now)
+		nullable(c.Birthday), c.Notes, reg, now, now)
 	if err != nil {
 		return nil, fmt.Errorf("Kontakt anlegen: %w", err)
 	}

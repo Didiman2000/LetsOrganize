@@ -11,13 +11,26 @@
   const binder = document.getElementById("binder");
   const pageStart = document.getElementById("page-start");
   const pageEnd = document.getElementById("page-end");
-  const tabs = Array.from(document.querySelectorAll(".tab"));
+  const tabs = Array.from(document.querySelectorAll(".tab:not(.tab-manage)"));
   const lang = binder.dataset.lang;
   const weekStart = Number(binder.dataset.weekStart || 1);
   const rtl = document.documentElement.dir === "rtl";
 
   let messages = {};
   let section = "calendar";
+  // Aktuelles Register (ID aus der Datenbank, 0 ohne Datenbank).
+  let currentReg = 0;
+  const regQ = (sep) => (currentReg ? `${sep}register=${currentReg}` : "");
+  const regBody = () => (currentReg ? { registerId: currentReg } : {});
+  const defaultTab = (kind) => tabs.find((b) => b.dataset.tab === kind && b.hasAttribute("data-default")) || tabs.find((b) => b.dataset.tab === kind);
+
+  // Eigene Registerfarben: Planerfarben zeigen auf die Themenfarben, sonst #rrggbb.
+  const paletteVar = { red: "calendar", orange: "todo", green: "addresses", blue: "notes", purple: "planner", brown: "anniversaries" };
+  const colorValue = (c) => (paletteVar[c] ? `var(--lo-tab-${paletteVar[c]})` : /^#[0-9a-fA-F]{6}$/.test(c || "") ? c : "");
+  tabs.forEach((b) => {
+    const v = colorValue(b.dataset.color);
+    if (v) b.style.setProperty("--tab-color", v);
+  });
   let weekAnchor = startOfWeek(new Date());
 
   // Auswahl von Sprache und Thema sofort übernehmen.
@@ -466,8 +479,8 @@
   async function loadTasks() {
     try {
       [tasksOpen, tasksDone] = await Promise.all([
-        api("GET", "/api/tasks?status=open"),
-        api("GET", "/api/tasks?status=done&limit=30"),
+        api("GET", `/api/tasks?status=open${regQ("&")}`),
+        api("GET", `/api/tasks?status=done&limit=30${regQ("&")}`),
       ]);
       tasksLoaded = true;
     } catch (_) {
@@ -528,7 +541,7 @@
       const title = add.value;
       add.value = "";
       try {
-        await api("POST", "/api/tasks", { title });
+        await api("POST", "/api/tasks", { title, ...regBody() });
       } catch (_) {
         add.value = title;
       }
@@ -540,7 +553,7 @@
       ? el("ul", { class: "tasks" }, ...tasksOpen.map(taskRow))
       : el("p", { class: "soon" }, t(tasksLoaded ? "task.noneOpen" : "section.soon"));
     pageStart.replaceChildren(
-      el("header", { class: "page-head" }, el("h1", {}, t("tab.todo")),
+      el("header", { class: "page-head" }, el("h1", {}, tabTitle()),
         el("span", { class: "meta" }, t("task.openCount", { n: fmtNum.format(tasksOpen.length) }))),
       tasksLoaded ? add : "",
       openList
@@ -585,7 +598,7 @@
         position: old ? old.position : 0,
       };
       try {
-        await api(id ? "PUT" : "POST", id ? `/api/tasks/${id}` : "/api/tasks", body);
+        await api(id ? "PUT" : "POST", id ? `/api/tasks/${id}` : "/api/tasks", { ...body, ...regBody() });
         taskDialog.close();
         refreshTasks();
       } catch (err) {
@@ -615,7 +628,7 @@
 
   async function loadPlanner() {
     try {
-      plannerEntries = await api("GET", `/api/planner?year=${plannerYear}`);
+      plannerEntries = await api("GET", `/api/planner?year=${plannerYear}${regQ("&")}`);
       plannerLoaded = true;
     } catch (_) {
       plannerEntries = [];
@@ -681,7 +694,7 @@
       el("button", { type: "button", onclick: () => { plannerYear = new Date().getFullYear(); refreshPlanner(); } }, t("calendar.today")),
       el("button", { type: "button", "aria-label": t("planner.nextYear"), title: t("planner.nextYear"), onclick: () => { plannerYear++; refreshPlanner(); } }, rtl ? "‹" : "›"));
     pageStart.replaceChildren(
-      el("header", { class: "page-head" }, el("h1", {}, t("tab.planner")), el("span", { class: "meta" }, yearText)),
+      el("header", { class: "page-head" }, el("h1", {}, tabTitle()), el("span", { class: "meta" }, yearText)),
       grid(0, 6), legend(0, 6)
     );
     pageEnd.replaceChildren(
@@ -717,7 +730,7 @@
 
   async function loadNotes() {
     try {
-      notes = await api("GET", "/api/notes");
+      notes = await api("GET", `/api/notes${regQ("?")}`);
       notesLoaded = true;
     } catch (_) {
       notes = [];
@@ -756,7 +769,7 @@
              el("span", { class: "note-date" }, fmt({ day: "numeric", month: "short" }).format(new Date(n.updatedAt)))))))
       : el("p", { class: "soon" }, t(notesLoaded ? "note.none" : "section.soon"));
     pageStart.replaceChildren(
-      el("header", { class: "page-head" }, el("h1", {}, t("tab.notes")),
+      el("header", { class: "page-head" }, el("h1", {}, tabTitle()),
         notesLoaded ? el("div", { class: "nav" }, el("button", { type: "button", onclick: newNote }, `+ ${t("note.new")}`)) : ""),
       list
     );
@@ -795,7 +808,7 @@
 
   async function newNote() {
     try {
-      const n = await api("POST", "/api/notes", { title: t("note.untitled"), body: "" });
+      const n = await api("POST", "/api/notes", { title: t("note.untitled"), body: "", ...regBody() });
       await loadNotes();
       noteSelected = notes.find((x) => x.id === n.id) || n;
       render(false);
@@ -813,7 +826,7 @@
 
   async function loadAnniversaries() {
     try {
-      anniversaries = await api("GET", "/api/anniversaries");
+      anniversaries = await api("GET", `/api/anniversaries${regQ("?")}`);
       anniversariesLoaded = true;
     } catch (_) {
       anniversaries = [];
@@ -847,7 +860,7 @@
         })));
     }));
     pageStart.replaceChildren(
-      el("header", { class: "page-head" }, el("h1", {}, t("tab.anniversaries")),
+      el("header", { class: "page-head" }, el("h1", {}, tabTitle()),
         el("span", { class: "meta" }, fmt({ year: "numeric" }).format(new Date(thisYear, 0, 1)))),
       months(0, 6)
     );
@@ -865,6 +878,9 @@
     contactSearch = "";
     contactLetter = registerOf(c);
     section = "addresses";
+    currentReg = Number((defaultTab("addresses") || {}).dataset?.register || 0);
+    await loadContacts();
+    contactSelected = contacts.find((x) => x.id === id) || contactSelected;
     render(true);
   }
 
@@ -964,7 +980,8 @@
   }
 
   async function reloadAll() {
-    await Promise.all([loadCalendars(), loadWeek(), loadTasks(), loadContacts(), loadNotes(), loadPlanner(), loadAnniversaries()]);
+    await loadCalendars();
+    if (loaders[section]) await loaders[section]();
     render(false);
   }
 
@@ -1033,6 +1050,185 @@
   // Status regelmäßig auffrischen, damit der automatische Abgleich sichtbar ist.
   setInterval(() => { if (!document.hidden) loadGoogle(); }, 60000);
 
+  // ---------- Anrufe ----------
+
+  let calls = [];
+  let callsLoaded = false;
+  const callDialog = document.getElementById("call-dialog");
+  const callForm = callDialog && callDialog.querySelector("form");
+
+  async function loadCalls() {
+    try {
+      calls = await api("GET", `/api/calls${regQ("?")}`);
+      callsLoaded = true;
+    } catch (_) {
+      calls = [];
+      callsLoaded = false;
+    }
+  }
+
+  async function refreshCalls() {
+    await loadCalls();
+    if (section === "calls") render(false);
+  }
+
+  function callRow(c) {
+    const d = new Date(c.at);
+    const box = el("input", { type: "checkbox", "aria-label": t(c.status === "done" ? "task.reopen" : "task.complete") });
+    box.checked = c.status === "done";
+    box.addEventListener("change", async () => {
+      box.disabled = true;
+      try {
+        await api("PUT", `/api/calls/${c.id}`, { ...c, status: box.checked ? "done" : "planned" });
+      } catch (_) {
+        box.checked = !box.checked;
+      }
+      refreshCalls();
+    });
+    const tel = c.phone ? el("a", { class: "call-phone", href: `tel:${c.phone.replace(/[^+0-9]/g, "")}`, title: t("call.dial") }, c.phone) : "";
+    return el("li", { class: `task call status-${c.status}` }, box,
+      el("button", { type: "button", class: "task-title", title: c.notes || c.person, onclick: () => openCallDialog(c) },
+        c.status === "callback" ? el("span", { class: "prio" }, "↩") : "",
+        c.person || c.notes.split("\n")[0]),
+      tel,
+      el("span", { class: "due" }, fmt({ day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d)));
+  }
+
+  function renderCalls() {
+    const open = calls.filter((c) => c.status !== "done");
+    const done = calls.filter((c) => c.status === "done");
+    const tab = currentTab();
+    pageStart.replaceChildren(
+      el("header", { class: "page-head" }, el("h1", {}, tabTitle()),
+        callsLoaded ? el("div", { class: "nav" }, el("button", { type: "button", onclick: () => openCallDialog(null) }, `+ ${t("call.new")}`)) : ""),
+      open.length ? el("ul", { class: "tasks" }, ...open.map(callRow)) : el("p", { class: "soon" }, t(callsLoaded ? "call.none" : "section.soon"))
+    );
+    pageEnd.replaceChildren(
+      el("header", { class: "page-head" }, el("h2", {}, t("call.done"))),
+      done.length ? el("ul", { class: "tasks" }, ...done.map(callRow)) : el("p", { class: "soon" }, t("call.noneDone"))
+    );
+  }
+
+  async function openCallDialog(c) {
+    if (!callDialog) return;
+    callForm.reset();
+    callForm.dataset.id = c ? c.id : "";
+    callForm.dataset.contactId = c && c.contactId ? c.contactId : "";
+    callDialog.querySelector(".dialog-title").textContent = t(c ? "call.edit" : "call.new");
+    callDialog.querySelector("[data-action=delete]").hidden = !c;
+    callDialog.querySelector(".dialog-error").textContent = "";
+    // Vorschläge aus dem Adressbuch (Standardregister).
+    try {
+      const people = await api("GET", "/api/contacts");
+      const list = callDialog.querySelector("#call-people");
+      list.replaceChildren(...people.map((p) => el("option", { value: p.organization && p.organization !== p.displayName ? `${p.displayName}, ${p.organization}` : p.displayName })));
+      callForm._people = people;
+    } catch (_) {
+      callForm._people = [];
+    }
+    const d = c ? new Date(c.at) : new Date();
+    const f = callForm.elements;
+    f.person.value = c ? c.person : "";
+    f.phone.value = c ? c.phone : "";
+    f.date.value = dateKey(d);
+    f.time.value = timeValue(d);
+    f.status.value = c ? c.status : "planned";
+    f.notes.value = c ? c.notes : "";
+    callDialog.showModal();
+    f.person.focus();
+  }
+
+  if (callForm) {
+    // Kontakt aus dem Adressbuch gewählt: verknüpfen und Telefon übernehmen.
+    callForm.elements.person.addEventListener("change", () => {
+      const f = callForm.elements;
+      const p = (callForm._people || []).find((x) => f.person.value === x.displayName || f.person.value === `${x.displayName}, ${x.organization}`);
+      callForm.dataset.contactId = p ? p.id : "";
+      if (p && !f.phone.value) {
+        const tel = p.fields.find((x) => x.kind === "phone");
+        if (tel) f.phone.value = tel.value;
+      }
+    });
+  }
+  wireDialog(callDialog, callForm, "/api/calls", (f) => {
+    const [y, m, d] = f.date.value.split("-").map(Number);
+    const [h, mi] = (f.time.value || "09:00").split(":").map(Number);
+    return {
+      at: new Date(y, m - 1, d, h, mi).toISOString(),
+      person: f.person.value,
+      phone: f.phone.value,
+      status: f.status.value,
+      notes: f.notes.value,
+      contactId: callForm.dataset.contactId ? Number(callForm.dataset.contactId) : null,
+      ...regBody(),
+    };
+  }, refreshCalls);
+
+  // ---------- Register verwalten ----------
+
+  const regDialog = document.getElementById("register-dialog");
+  const kindNames = ["calendar", "todo", "addresses", "notes", "planner", "anniversaries", "calls"];
+
+  async function renderRegisterDialog(error) {
+    let regs = [];
+    try { regs = await api("GET", "/api/registers"); } catch (err) { error = err.message; }
+    const list = regDialog.querySelector(".register-list");
+    const move = async (i, dir) => {
+      const ids = regs.map((r) => r.id);
+      const j = i + dir;
+      if (j < 0 || j >= ids.length) return;
+      [ids[i], ids[j]] = [ids[j], ids[i]];
+      try { await api("PUT", "/api/registers/order", { ids }); } catch (err) { error = err.message; }
+      renderRegisterDialog(error);
+    };
+    list.replaceChildren(...regs.map((r, i) => {
+      const name = el("input", { value: r.name, placeholder: t(`tab.${r.kind}`), maxlength: "60", "aria-label": t("reg.name") });
+      const color = el("select", { "aria-label": t("reg.color") },
+        el("option", { value: "" }, t("reg.themeColor")),
+        ...["red", "orange", "green", "blue", "purple", "brown"].map((c) => el("option", { value: c }, c)));
+      color.value = ["red", "orange", "green", "blue", "purple", "brown"].includes(r.color) ? r.color : "";
+      const save = async () => {
+        try { await api("PUT", `/api/registers/${r.id}`, { name: name.value, color: color.value, kind: r.kind }); }
+        catch (err) { regDialog.querySelector(".dialog-error").textContent = err.message; }
+      };
+      name.addEventListener("change", save);
+      color.addEventListener("change", save);
+      const del = el("button", { type: "button", class: "danger" }, t("reg.delete"));
+      if (r.default) del.hidden = true;
+      del.addEventListener("click", async () => {
+        if (del.dataset.armed !== "1") { del.dataset.armed = "1"; del.textContent = t("reg.deleteSure"); return; }
+        try { await api("DELETE", `/api/registers/${r.id}`); } catch (err) { error = err.message; }
+        renderRegisterDialog(error);
+      });
+      return el("li", { class: "register-row" },
+        el("span", { class: "register-kind" }, t(`kind.${r.kind}`), r.default ? el("small", {}, ` · ${t("reg.default")}`) : ""),
+        name, color,
+        el("button", { type: "button", title: t("reg.up"), "aria-label": t("reg.up"), onclick: () => move(i, -1) }, "↑"),
+        el("button", { type: "button", title: t("reg.down"), "aria-label": t("reg.down"), onclick: () => move(i, 1) }, "↓"),
+        del);
+    }));
+    regDialog.querySelector(".dialog-error").textContent = error || "";
+  }
+
+  if (regDialog) {
+    const manage = document.getElementById("manage-registers");
+    if (manage) manage.addEventListener("click", () => { renderRegisterDialog(); regDialog.showModal(); });
+    const kindSel = regDialog.querySelector("select[name=kind]");
+    kindSel.replaceChildren(...kindNames.filter((k) => k !== "calendar").map((k) => el("option", { value: k }, t(`kind.${k}`))));
+    regDialog.querySelector("[data-action=add]").addEventListener("click", async () => {
+      const f = regDialog.querySelector("form").elements;
+      try {
+        await api("POST", "/api/registers", { kind: f.kind.value, name: f.newName.value, color: f.newColor.value });
+        f.newName.value = "";
+        renderRegisterDialog();
+      } catch (err) {
+        regDialog.querySelector(".dialog-error").textContent = `${t("event.error")} ${err.message}`;
+      }
+    });
+    // Nach dem Schließen neu laden, damit die Laschen stimmen.
+    regDialog.addEventListener("close", () => window.location.reload());
+  }
+
   // Gemeinsamer Ablauf für einfache Dialoge: Speichern, Löschen, Fehler zeigen.
   function wireDialog(dlg, form, base, readBody, after) {
     if (!form) return;
@@ -1067,6 +1263,7 @@
     firstDay: f.firstDay.value,
     lastDay: f.lastDay.value || f.firstDay.value,
     color: (plannerForm.querySelector("input[name=color]:checked") || { value: "blue" }).value,
+    ...regBody(),
   }), refreshPlanner);
   if (plannerForm) {
     plannerForm.elements.firstDay.addEventListener("change", () => {
@@ -1080,6 +1277,7 @@
     month: Number(f.month.value),
     day: Number(f.day.value),
     year: f.year.value ? Number(f.year.value) : null,
+    ...regBody(),
   }), refreshAnniversaries);
 
   // ---------- Adressen ----------
@@ -1104,7 +1302,8 @@
   async function loadContacts() {
     try {
       const q = contactSearch ? `?q=${encodeURIComponent(contactSearch)}` : "";
-      contacts = await api("GET", `/api/contacts${q}`);
+      const params = [q.slice(1), regQ("")].filter(Boolean).join("&");
+      contacts = await api("GET", `/api/contacts${params ? `?${params}` : ""}`);
       contactsLoaded = true;
     } catch (_) {
       contacts = [];
@@ -1202,7 +1401,7 @@
       : el("p", { class: "soon" }, t(!contactsLoaded ? "section.soon" : contactSearch ? "contact.noResults" : "contact.none"));
 
     pageStart.replaceChildren(
-      el("header", { class: "page-head" }, el("h1", {}, t("tab.addresses")),
+      el("header", { class: "page-head" }, el("h1", {}, tabTitle()),
         el("span", { class: "meta" }, t("contact.count", { n: fmtNum.format(contacts.length) }))),
       contactsLoaded ? search : "",
       strip,
@@ -1282,7 +1481,7 @@
       };
       const id = contactForm.dataset.id;
       try {
-        const saved = await api(id ? "PUT" : "POST", id ? `/api/contacts/${id}` : "/api/contacts", body);
+        const saved = await api(id ? "PUT" : "POST", id ? `/api/contacts/${id}` : "/api/contacts", { ...body, ...regBody() });
         contactDialog.close();
         contactSelected = saved;
         contactLetter = registerOf(saved);
@@ -1307,19 +1506,45 @@
     });
   }
 
+  // Überschrift: Name des Registers, wie er auf der Lasche steht.
+  function tabTitle() {
+    const tab = currentTab();
+    return tab ? tab.textContent.trim() : t(`tab.${section}`);
+  }
+
+  function currentTab() {
+    return tabs.find((b) => b.dataset.tab === section && Number(b.dataset.register || 0) === currentReg) || defaultTab(section);
+  }
+
   function render(animate) {
     binder.dataset.section = section;
-    const tab = tabs.find((b) => b.dataset.tab === section);
+    const tab = currentTab();
     tabs.forEach((b) => b.setAttribute("aria-current", String(b === tab)));
     setPaper(tab ? tab.dataset.paper : "lined");
-    ({ calendar: renderCalendar, todo: renderTodo, addresses: renderAddresses, notes: renderNotes, planner: renderPlanner, anniversaries: renderAnniversaries }[section] || renderCalendar)();
+    // Eigene Farbe des Registers für Überschriften und Linien der Seite.
+    const v = tab ? colorValue(tab.dataset.color) : "";
+    if (v) binder.style.setProperty("--section-color", v);
+    else binder.style.removeProperty("--section-color");
+    ({ calendar: renderCalendar, todo: renderTodo, addresses: renderAddresses, notes: renderNotes, planner: renderPlanner,
+       anniversaries: renderAnniversaries, calls: renderCalls }[section] || renderCalendar)();
     if (animate) turn();
   }
 
+  // Daten des Registers laden, das gerade aufgeschlagen ist.
+  const loaders = {
+    todo: () => loadTasks(), addresses: () => { contactSelected = null; contactLetter = null; contactSearch = ""; return loadContacts(); },
+    notes: () => { noteSelected = null; return loadNotes(); }, planner: () => loadPlanner(),
+    anniversaries: () => loadAnniversaries(), calls: () => loadCalls(), calendar: () => loadWeek(),
+  };
+
   tabs.forEach((b) =>
-    b.addEventListener("click", () => {
-      if (section === b.dataset.tab) return;
+    b.addEventListener("click", async () => {
+      const reg = Number(b.dataset.register || 0);
+      if (section === b.dataset.tab && currentReg === reg) return;
+      await noteSaving;
       section = b.dataset.tab;
+      currentReg = reg;
+      if (loaders[section]) await loaders[section]();
       render(true);
     })
   );
@@ -1336,6 +1561,9 @@
     .then((r) => r.json())
     .then((data) => { messages = data.messages || {}; })
     .catch(() => {})
-    .then(() => Promise.all([loadCalendars(), loadWeek(), loadTasks(), loadContacts(), loadNotes(), loadPlanner(), loadAnniversaries(), loadGoogle()]))
+    .then(() => {
+      currentReg = Number((defaultTab("calendar") || {}).dataset?.register || 0);
+      return Promise.all([loadCalendars(), loadWeek(), loadGoogle()]);
+    })
     .finally(() => { render(false); handleGoogleReturn(); });
 })();

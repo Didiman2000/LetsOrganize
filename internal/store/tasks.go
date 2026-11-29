@@ -24,6 +24,7 @@ type Task struct {
 	DoneAt     *time.Time `json:"doneAt,omitempty"`
 	Position   int        `json:"position"`
 	CategoryID *int64     `json:"categoryId,omitempty"`
+	RegisterID int64      `json:"registerId,omitempty"` // 0 = Standardregister; nur beim Anlegen wirksam
 	UpdatedAt  time.Time  `json:"updatedAt"`
 }
 
@@ -95,7 +96,16 @@ const (
 // Fälligkeit (ohne Datum zuletzt), dann Priorität, dann eigener Reihenfolge.
 // limit <= 0 heißt ohne Begrenzung.
 func (s *Store) ListTasks(ctx context.Context, userID int64, filter TaskFilter, limit int) ([]Task, error) {
-	where := `user_id = ? AND deleted_at IS NULL`
+	return s.ListTasksIn(ctx, userID, 0, filter, limit)
+}
+
+// ListTasksIn liefert die Aufgaben eines Registers (0 = Standardregister).
+func (s *Store) ListTasksIn(ctx context.Context, userID, registerID int64, filter TaskFilter, limit int) ([]Task, error) {
+	reg, regArgs, err := s.registerClause(ctx, userID, "todo", registerID)
+	if err != nil {
+		return nil, err
+	}
+	where := `user_id = ? AND deleted_at IS NULL` + reg
 	order := `due_date IS NULL, due_date, priority DESC, position, id`
 	switch filter {
 	case TasksOpen:
@@ -105,7 +115,7 @@ func (s *Store) ListTasks(ctx context.Context, userID int64, filter TaskFilter, 
 		order = `done_at DESC, id DESC`
 	}
 	q := `SELECT ` + taskColumns + ` FROM tasks WHERE ` + where + ` ORDER BY ` + order
-	args := []any{userID}
+	args := append([]any{userID}, regArgs...)
 	if limit > 0 {
 		q += ` LIMIT ?`
 		args = append(args, limit)
@@ -147,12 +157,16 @@ func (s *Store) CreateTask(ctx context.Context, userID int64, t Task) (*Task, er
 	if err := s.checkCategory(ctx, userID, t.CategoryID); err != nil {
 		return nil, err
 	}
+	reg, err := s.registerValue(ctx, userID, "todo", t.RegisterID)
+	if err != nil {
+		return nil, err
+	}
 	now := formatTime(time.Now())
 	res, err := s.DB.ExecContext(ctx,
-		`INSERT INTO tasks (user_id, title, notes, due_date, priority, done_at, position, category_id, dirty, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+		`INSERT INTO tasks (user_id, title, notes, due_date, priority, done_at, position, category_id, register_id, dirty, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
 		userID, t.Title, t.Notes, nullable(t.Due), t.Priority, doneValue(t.Done, now), t.Position,
-		nullable(t.CategoryID), now, now)
+		nullable(t.CategoryID), reg, now, now)
 	if err != nil {
 		return nil, fmt.Errorf("Aufgabe anlegen: %w", err)
 	}

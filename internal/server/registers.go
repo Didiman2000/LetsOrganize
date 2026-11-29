@@ -82,7 +82,11 @@ func (s *Server) routesRegisters() {
 	st := s.cfg.Store
 
 	s.mux.HandleFunc("GET /api/notes", func(w http.ResponseWriter, r *http.Request) {
-		list, err := st.ListNotes(r.Context(), s.userID(r))
+		reg, ok := registerParam(w, r)
+		if !ok {
+			return
+		}
+		list, err := st.ListNotesIn(r.Context(), s.userID(r), reg)
 		if err != nil {
 			s.storeError(w, err)
 			return
@@ -105,7 +109,11 @@ func (s *Server) routesRegisters() {
 			}
 			year = y
 		}
-		list, err := st.ListPlanner(r.Context(), s.userID(r), year)
+		reg, ok := registerParam(w, r)
+		if !ok {
+			return
+		}
+		list, err := st.ListPlannerIn(r.Context(), s.userID(r), reg, year)
 		if err != nil {
 			s.storeError(w, err)
 			return
@@ -118,7 +126,11 @@ func (s *Server) routesRegisters() {
 	})
 
 	s.mux.HandleFunc("GET /api/anniversaries", func(w http.ResponseWriter, r *http.Request) {
-		list, err := st.ListAnniversaries(r.Context(), s.userID(r))
+		reg, ok := registerParam(w, r)
+		if !ok {
+			return
+		}
+		list, err := st.ListAnniversariesIn(r.Context(), s.userID(r), reg)
 		if err != nil {
 			s.storeError(w, err)
 			return
@@ -129,4 +141,63 @@ func (s *Server) routesRegisters() {
 		get: st.GetAnniversary, create: st.CreateAnniversary, update: st.UpdateAnniversary, del: st.DeleteAnniversary,
 		setID: func(v *store.Anniversary, id int64) { v.ID = id },
 	})
+
+	// Anrufe
+	s.mux.HandleFunc("GET /api/calls", func(w http.ResponseWriter, r *http.Request) {
+		reg, ok := registerParam(w, r)
+		if !ok {
+			return
+		}
+		list, err := st.ListCalls(r.Context(), s.userID(r), reg)
+		if err != nil {
+			s.storeError(w, err)
+			return
+		}
+		writeJSON(w, list)
+	})
+	registerCRUD(s, "/api/calls", crud[store.Call]{
+		get: st.GetCall, create: st.CreateCall, update: st.UpdateCall, del: st.DeleteCall,
+		setID: func(v *store.Call, id int64) { v.ID = id },
+	})
+
+	// Register selbst
+	s.mux.HandleFunc("GET /api/registers", func(w http.ResponseWriter, r *http.Request) {
+		list, err := st.ListRegisters(r.Context(), s.userID(r))
+		if err != nil {
+			s.storeError(w, err)
+			return
+		}
+		writeJSON(w, list)
+	})
+	s.mux.HandleFunc("PUT /api/registers/order", s.guardWrite(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			IDs []int64 `json:"ids"`
+		}
+		if !decodeJSON(w, r, &body) {
+			return
+		}
+		if err := st.ReorderRegisters(r.Context(), s.userID(r), body.IDs); err != nil {
+			s.storeError(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	registerCRUD(s, "/api/registers", crud[store.Register]{
+		get: st.GetRegister, create: st.CreateRegister, update: st.UpdateRegister, del: st.DeleteRegister,
+		setID: func(v *store.Register, id int64) { v.ID = id },
+	})
+}
+
+// registerParam liest ?register=<id> (fehlt: Standardregister).
+func registerParam(w http.ResponseWriter, r *http.Request) (int64, bool) {
+	v := r.URL.Query().Get("register")
+	if v == "" {
+		return 0, true
+	}
+	id, err := strconv.ParseInt(v, 10, 64)
+	if err != nil || id < 0 {
+		writeError(w, http.StatusBadRequest, "bad_register", "register muss eine Zahl sein")
+		return 0, false
+	}
+	return id, true
 }

@@ -15,11 +15,12 @@ import (
 
 // Note ist eine Notizseite.
 type Note struct {
-	ID        int64     `json:"id"`
-	Title     string    `json:"title"`
-	Body      string    `json:"body"`
-	Position  int       `json:"position"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	ID         int64     `json:"id"`
+	Title      string    `json:"title"`
+	Body       string    `json:"body"`
+	Position   int       `json:"position"`
+	RegisterID int64     `json:"registerId,omitempty"` // 0 = Standardregister; nur beim Anlegen wirksam
+	UpdatedAt  time.Time `json:"updatedAt"`
 }
 
 const maxNoteBody = 200_000
@@ -53,9 +54,18 @@ func scanNote(row interface{ Scan(...any) error }) (*Note, error) {
 
 // ListNotes liefert alle Notizen, zuletzt geänderte zuerst.
 func (s *Store) ListNotes(ctx context.Context, userID int64) ([]Note, error) {
+	return s.ListNotesIn(ctx, userID, 0)
+}
+
+// ListNotesIn liefert die Notizen eines Registers (0 = Standardregister).
+func (s *Store) ListNotesIn(ctx context.Context, userID, registerID int64) ([]Note, error) {
+	reg, regArgs, err := s.registerClause(ctx, userID, "notes", registerID)
+	if err != nil {
+		return nil, err
+	}
 	rows, err := s.DB.QueryContext(ctx,
 		`SELECT id, title, body, position, updated_at FROM notes
-		  WHERE user_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC, id DESC`, userID)
+		  WHERE user_id = ? AND deleted_at IS NULL`+reg+` ORDER BY updated_at DESC, id DESC`, append([]any{userID}, regArgs...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -82,10 +92,14 @@ func (s *Store) CreateNote(ctx context.Context, userID int64, n Note) (*Note, er
 	if err := n.normalize(); err != nil {
 		return nil, err
 	}
+	reg, err := s.registerValue(ctx, userID, "notes", n.RegisterID)
+	if err != nil {
+		return nil, err
+	}
 	now := formatTime(time.Now())
 	res, err := s.DB.ExecContext(ctx,
-		`INSERT INTO notes (user_id, title, body, position, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)`,
-		userID, n.Title, n.Body, n.Position, now, now)
+		`INSERT INTO notes (user_id, title, body, position, register_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		userID, n.Title, n.Body, n.Position, reg, now, now)
 	if err != nil {
 		return nil, fmt.Errorf("Notiz anlegen: %w", err)
 	}
@@ -119,7 +133,7 @@ func (s *Store) DeleteNote(ctx context.Context, userID, id int64) error {
 // softDelete markiert einen Eintrag einer Benutzertabelle als gelöscht.
 func (s *Store) softDelete(ctx context.Context, table string, userID, id int64) error {
 	switch table {
-	case "notes", "anniversaries", "planner_entries":
+	case "notes", "anniversaries", "planner_entries", "calls":
 	default:
 		return fmt.Errorf("softDelete: Tabelle %q nicht erlaubt", table)
 	}

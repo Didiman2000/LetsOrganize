@@ -14,7 +14,7 @@ Persönlicher Organizer im Browser mit der Optik eines hochwertigen Leder-Ringbu
 - **Mehrsprachig** von Anfang an: alle Texte in Sprachdateien, Start mit Deutsch und Englisch, Datums- und Zahlenformate je Sprache; Beschriftungen kommen aus der Sprachdatei, nicht aus dem Thema
 - **Rechts-nach-links-Sprachen** (z. B. Arabisch, Hebräisch): Layout nur mit logischen CSS-Eigenschaften, Ringbuch gespiegelt
 - Google-Zugang über eigenes OAuth-Projekt; bei Open Source legt jeder Nutzer seinen eigenen Zugang an
-- Import der Altdaten aus Organizer 6/6.1 per CSV-/Text-Export, kein Einlesen des Binärformats
+- Import der Altdaten direkt aus der Organizer-6/6.1-Datei (.or6), ohne das alte Programm; CSV-Export nur zur Prüfung und als Ausweichweg
 - Vorbereitung auf Serverbetrieb: Anmeldung, Daten je Nutzer getrennt, Google-Tokens verschlüsselt
 - Lizenz: GPL 3.0 oder später
 
@@ -26,8 +26,11 @@ Persönlicher Organizer im Browser mit der Optik eines hochwertigen Leder-Ringbu
 4. Notizen – lokal gespeichert
 5. Planer – Jahresübersicht mit farbigen Markierungen
 6. Jahrestage – automatisch aus Geburtstagen der Kontakte, plus eigene
+7. Anrufe – geplante, zurückzurufende und erledigte Anrufe, mit Kontakt verknüpfbar
 
-MCP-Schnittstelle für externe KI-Agenten (siehe Phase 7). Später: Anrufe, Gmail-Anbindung, Verknüpfungen zwischen Einträgen, Mehrbenutzer-Server.
+Wie im Original lassen sich eigene Register anlegen: Typ (Aufgaben, Adressen, Notizen, Planer, Jahrestage, Anrufe), Name, Farbe, Reihenfolge. Nur die Standardregister gleichen mit Google ab.
+
+MCP-Schnittstelle für externe KI-Agenten (siehe Phase 7). Später: Gmail-Anbindung, Verknüpfungen zwischen Einträgen, Mehrbenutzer-Server.
 
 ## Phasen
 
@@ -66,6 +69,8 @@ MCP-Schnittstelle für externe KI-Agenten (siehe Phase 7). Später: Anrufe, Gmai
 - [x] Notizen: Liste und Seite mit automatischem Speichern (/api/notes)
 - [x] Planer: Jahresübersicht mit farbigen Zeiträumen, Jahr blättern (/api/planner, Migration 0002 für Farben)
 - [x] Jahrestage: eigene Jahrestage plus Geburtstage aus dem Adressbuch, Alter, Sprung zum Kontakt (/api/anniversaries)
+- [x] Anrufe: eigenes Register mit Status geplant/Rückruf/erledigt, Telefon aus dem Adressbuch (/api/calls, Migration 0006)
+- [x] Eigene Register je Typ anlegen, umbenennen, einfärben, sortieren, löschen; Lasche „+“ (/api/registers, Migration 0006)
 - [ ] Erinnerungen, Kategorien
 
 ### Phase 4 – Google-Abgleich
