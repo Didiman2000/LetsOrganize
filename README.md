@@ -1,6 +1,6 @@
 # LetsOrganize
 
-Ein persönlicher Organizer im Browser, der aussieht wie ein hochwertiges Leder-Ringbuch mit farbigen Registern – angelehnt an das klassische Organizer-Gefühl von früher, aber mit moderner Technik: Abgleich mit Google Kalender, Google Kontakte und Google Tasks (in Arbeit).
+Ein persönlicher Organizer im Browser, der aussieht wie ein hochwertiges Leder-Ringbuch mit farbigen Registern – angelehnt an das klassische Organizer-Gefühl von früher, aber mit moderner Technik: Abgleich mit Google Kalender, Google Kontakte und Google Tasks.
 
 ![Wochenansicht im Thema „Leder-Ringbuch“](docs/bilder/kalender-de.png)
 
