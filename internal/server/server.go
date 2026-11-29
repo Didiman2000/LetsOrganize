@@ -42,6 +42,7 @@ type Server struct {
 	mux    *http.ServeMux
 
 	localUserID int64
+	imports     importCache
 }
 
 const (
@@ -99,6 +100,7 @@ func New(cfg Config) (*Server, error) {
 		s.routesContacts()
 		s.routesRegisters()
 		s.routesCalendars()
+		s.routesImport()
 		if cfg.Google != nil {
 			s.routesGoogle()
 		}

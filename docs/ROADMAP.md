@@ -85,17 +85,22 @@ MCP-Schnittstelle für externe KI-Agenten (siehe Phase 7). Später: Gmail-Anbind
 - [ ] Termin in einen anderen Kalender verschieben
 
 ### Phase 5 – Import der Altdaten
-- [ ] Direkter Import von Organizer-6-Dateien (.or6), ohne das alte Programm
+- [x] Direkter Import von Organizer-6-Dateien (.or6), ohne das alte Programm
   - [x] Verschlüsselung entschlüsselt: jeweils zwei Bytes (big-endian) um ein Bit nach links gedreht; Text in UTF-16LE; Datum als Jahr (u16 LE), Monat, Tag, Stunde, Minute
   - [x] Blockspeicher und Datensatzformat verstanden (Tabellen, Feldverzeichnis); gelöschte und überholte Blöcke werden übersprungen
   - [x] Kalender, Aktivitäten, Jahrestage, Anrufe lesen (internal/or6, Werkzeug cmd/or6lesen) – geprüft gegen Export: 24/24, 37/37, 152/152, 16/16
   - [x] Umlaute im alten DOS-Zeichensatz (Palm-Abgleich) reparieren
-  - [ ] Adressen, Notizen, Planer lesen
-  - [ ] Import in LetsOrganize mit Vorschau (Doppelte erkennen)
+  - [x] Adressen lesen (Tabelle 4): Telefon, E-Mail, Webseite und Anschriften je Platz (Geschäftlich, Privat …), Durchwahl, Geburtstag – geprüft 305/305
+  - [x] Notizen lesen (Tabelle 5, Kennung 0x510): Titel, Kategorie, Seitennummer, Inhalt als RTF → Text
+  - [x] Planer lesen (Tabelle 2): Zeitraum, Notiz, Planerschlüssel mit Namen aus dem Tabellenkopf – geprüft 378/378 (+1 leerer Datensatz)
+  - [x] Durchwahl bei Anrufen
+  - [x] Import in LetsOrganize: Schaltfläche „Import“, Vorschau je Bereich, Ziel wählbar (neues eigenes Register – Vorgabe, nicht mit Google abgeglichen –, Standardregister oder überspringen), Doppelte erkennen und überspringen, Anrufe mit importierten Adressen verknüpft (/api/import/or6, internal/importer)
+  - [x] Lokale Kalender ohne Google-Konto für importierte Termine (Migration 0007)
 - [ ] CSV-Import je Bereich mit Feldzuordnung und Vorschau (Ausweichweg)
-- [ ] Zeichensatz prüfen (Umlaute, vermutlich Windows-1252)
+- [x] Zeichensatz: Text in UTF-16, Notizen in Windows-1252, Altdaten vom Palm-Abgleich in CP850
 - [ ] Wiederkehrende Termine und Jahrestage soweit möglich erkennen
-- [ ] Option: importierte Daten direkt zu Google übertragen
+- [x] Option: importierte Daten direkt zu Google übertragen (Ziel „Standardregister“)
+- [ ] Eigene Register aus Organizer (weitere Abschnitte gleichen Typs) – in den vorliegenden Dateien nicht vorhanden, Format noch offen
 
 ### Phase 6 – Abschluss Version 1
 - [ ] Datensicherung und Export (ICS, vCard, CSV)

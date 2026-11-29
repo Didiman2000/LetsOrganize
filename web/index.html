@@ -31,6 +31,7 @@
       </label>
       <noscript><button type="submit">OK</button></noscript>
     </form>
+    <button type="button" class="import-button" id="import-button">{{t .Lang "imp.button"}}</button>
     <button type="button" class="google-button" id="google-button" hidden>
       <span class="google-dot" aria-hidden="true"></span>{{t .Lang "google.button"}}
     </button>
@@ -288,6 +289,27 @@
       <div class="buttons">
         <span class="spacer"></span>
         <button type="submit" value="cancel">{{t .Lang "google.close"}}</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="event-dialog import-dialog" id="import-dialog">
+    <form method="dialog" novalidate>
+      <h2 class="dialog-title">{{t .Lang "imp.title"}}</h2>
+      <p class="import-hint">{{t .Lang "imp.hint"}}</p>
+      <label class="import-file">{{t .Lang "imp.file"}}<input type="file" name="file" accept=".or6,.OR6"></label>
+      <p class="import-status" aria-live="polite"></p>
+      <table class="import-areas" hidden>
+        <thead><tr><th>{{t .Lang "imp.area"}}</th><th>{{t .Lang "imp.count"}}</th><th>{{t .Lang "imp.target"}}</th><th>{{t .Lang "imp.dups"}}</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <label class="check import-keep" hidden><input type="checkbox" name="keepDuplicates"> {{t .Lang "imp.keepDup"}}</label>
+      <p class="import-warn" hidden>{{t .Lang "imp.googleWarn"}}</p>
+      <p class="dialog-error" role="alert"></p>
+      <div class="buttons">
+        <span class="spacer"></span>
+        <button type="submit" value="cancel">{{t .Lang "google.close"}}</button>
+        <button type="button" class="primary" data-action="run" hidden>{{t .Lang "imp.run"}}</button>
       </div>
     </form>
   </dialog>

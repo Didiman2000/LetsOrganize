@@ -5,14 +5,17 @@ package store
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 	"time"
 )
 
-// Calendar ist ein Kalender eines Google-Kontos.
+// Calendar ist ein Kalender eines Google-Kontos oder ein lokaler Kalender.
 type Calendar struct {
 	ID         int64  `json:"id"`
 	RemoteID   string `json:"remoteId"` // wie events.calendarId; Hauptkalender = "primary"
@@ -23,6 +26,7 @@ type Calendar struct {
 	Enabled    bool   `json:"enabled"`
 	Writable   bool   `json:"writable"`
 	Position   int    `json:"position"`
+	Local      bool   `json:"local"` // ohne Google-Konto, wird nie übertragen
 }
 
 // writableRoles sind die Google-Rollen, mit denen Termine geändert werden dürfen.
@@ -41,7 +45,36 @@ func scanCalendar(row interface{ Scan(...any) error }) (*Calendar, error) {
 		return nil, err
 	}
 	c.Writable = writableRoles[c.AccessRole]
+	c.Local = strings.HasPrefix(c.RemoteID, LocalCalendarPrefix)
 	return &c, nil
+}
+
+// LocalCalendarPrefix kennzeichnet lokale Kalender (ohne Google-Konto).
+const LocalCalendarPrefix = "local:"
+
+// EnsureLocalCalendar liefert den lokalen Kalender mit diesem Namen und legt
+// ihn an, wenn es ihn noch nicht gibt. Seine Termine bleiben auf diesem Rechner.
+func (s *Store) EnsureLocalCalendar(ctx context.Context, userID int64, name string) (*Calendar, error) {
+	name = strings.TrimSpace(name)
+	if name == "" || len([]rune(name)) > 100 {
+		return nil, &ValidationError{"name", "Name fehlt oder ist zu lang"}
+	}
+	c, err := scanCalendar(s.DB.QueryRowContext(ctx,
+		`SELECT `+calendarColumns+` FROM calendars WHERE user_id = ? AND account_id IS NULL AND name = ?`, userID, name))
+	if err == nil || !errors.Is(err, ErrNotFound) {
+		return c, err
+	}
+	var pos int
+	if err := s.DB.QueryRowContext(ctx, `SELECT COALESCE(MAX(position), 0) + 1 FROM calendars WHERE user_id = ?`, userID).Scan(&pos); err != nil {
+		return nil, err
+	}
+	rid := LocalCalendarPrefix + randomID()
+	if _, err := s.DB.ExecContext(ctx,
+		`INSERT INTO calendars (user_id, account_id, remote_id, name, access_role, enabled, position)
+		 VALUES (?, NULL, ?, ?, 'owner', 1, ?)`, userID, rid, name, pos); err != nil {
+		return nil, fmt.Errorf("Kalender anlegen: %w", err)
+	}
+	return s.CalendarByRemote(ctx, userID, rid)
 }
 
 // ListCalendars liefert die Kalender des Benutzers: Hauptkalender zuerst.
@@ -180,4 +213,10 @@ func (s *Store) checkCalendarWritable(ctx context.Context, userID int64, calenda
 		return &ValidationError{"calendarId", fmt.Sprintf("im Kalender „%s“ darfst du nur lesen", c.Name)}
 	}
 	return nil
+}
+
+func randomID() string {
+	b := make([]byte, 8)
+	rand.Read(b)
+	return hex.EncodeToString(b)
 }

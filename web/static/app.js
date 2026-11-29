@@ -175,10 +175,14 @@
     const sel = form.elements.calendarId;
     const cal = e ? calOf(e.calendarId) : null;
     const writable = calendars.filter((c) => c.enabled && c.writable);
+    // Ohne Google-Hauptkalender (nur lokale Kalender, z. B. aus dem Import)
+    // bleibt der eigene Kalender dieses Rechners die Vorgabe.
+    const hasPrimary = calendars.some((c) => c.primary);
     sel.replaceChildren(...writable.map((c) => el("option", { value: c.remoteId }, c.name)));
+    if (!hasPrimary) sel.prepend(el("option", { value: "" }, t("tab.calendar")));
     if (cal && !writable.includes(cal)) sel.append(el("option", { value: cal.remoteId }, cal.name));
     pick.hidden = calendars.length === 0;
-    sel.value = cal ? cal.remoteId : "primary";
+    sel.value = cal ? cal.remoteId : hasPrimary ? "primary" : "";
     // Bestehende Termine können noch nicht in einen anderen Kalender wechseln.
     sel.disabled = !!e;
     pick.title = e ? t("cal.moveLater") : "";
@@ -1227,6 +1231,118 @@
     });
     // Nach dem Schließen neu laden, damit die Laschen stimmen.
     regDialog.addEventListener("close", () => window.location.reload());
+  }
+
+  // ---------- Import aus Lotus Organizer ----------
+
+  const impDialog = document.getElementById("import-dialog");
+  if (impDialog) {
+    const f = impDialog.querySelector("form");
+    const status = impDialog.querySelector(".import-status");
+    const table = impDialog.querySelector(".import-areas");
+    const keep = impDialog.querySelector(".import-keep");
+    const warn = impDialog.querySelector(".import-warn");
+    const runBtn = impDialog.querySelector("[data-action=run]");
+    const error = impDialog.querySelector(".dialog-error");
+    let token = "";
+    let imported = false;
+    const fmt = new Intl.NumberFormat(binder.dataset.lang);
+
+    const reset = () => {
+      token = "";
+      table.hidden = keep.hidden = warn.hidden = runBtn.hidden = true;
+      status.textContent = error.textContent = "";
+      f.elements.file.value = "";
+      f.elements.file.disabled = false;
+    };
+
+    function renderPreview(pv) {
+      const total = pv.areas.reduce((n, a) => n + a.count, 0);
+      status.textContent = t("imp.read", { file: pv.file || "", n: fmt.format(total) });
+      const rows = pv.areas.map((a) => {
+        const sel = el("select", { name: `target-${a.kind}`, "aria-label": `${t("imp.target")}: ${t(`kind.${a.kind}`)}` });
+        const newLabel = a.kind === "calendar" ? "imp.toNewCal" : a.newExists ? "imp.toExisting" : "imp.toNew";
+        sel.append(
+          el("option", { value: "new" }, t(newLabel, { name: pv.names[a.kind] })),
+          el("option", { value: "default" }, t(a.synced ? "imp.toDefaultSynced" : "imp.toDefault")),
+          el("option", { value: "skip" }, t("imp.skip")));
+        const dup = el("td", { class: "num" });
+        const update = () => {
+          const n = sel.value === "new" ? a.duplicatesNew : sel.value === "default" ? a.duplicatesDefault : 0;
+          dup.textContent = n ? fmt.format(n) : "–";
+          warn.hidden = !pv.areas.some((x) => x.synced && x.count && f.elements[`target-${x.kind}`]?.value === "default");
+        };
+        if (!a.count) { sel.value = "skip"; sel.disabled = true; }
+        sel.addEventListener("change", update);
+        const tr = el("tr", { class: a.count ? "" : "empty" },
+          el("th", { scope: "row", title: a.samples.join("\n") }, t(`kind.${a.kind}`)),
+          el("td", { class: "num" }, fmt.format(a.count)),
+          el("td", {}, sel), dup);
+        tr.update = update;
+        return tr;
+      });
+      table.querySelector("tbody").replaceChildren(...rows);
+      rows.forEach((r) => r.update());
+      table.hidden = keep.hidden = runBtn.hidden = false;
+    }
+
+    f.elements.file.addEventListener("change", async () => {
+      const file = f.elements.file.files[0];
+      if (!file) return;
+      error.textContent = "";
+      table.hidden = runBtn.hidden = true;
+      status.textContent = t("imp.reading");
+      try {
+        const res = await fetch(`/api/import/or6?name=${encodeURIComponent(file.name)}`, {
+          method: "POST",
+          headers: { "X-LetsOrganize": "1", "Content-Type": "application/octet-stream" },
+          body: file,
+        });
+        const j = await res.json();
+        if (!res.ok) throw new Error(j.message || res.statusText);
+        token = j.token;
+        renderPreview(j);
+      } catch (err) {
+        status.textContent = "";
+        error.textContent = `${t("event.error")} ${err.message}`;
+      }
+    });
+
+    runBtn.addEventListener("click", async () => {
+      if (!token) return;
+      const targets = {};
+      table.querySelectorAll("select").forEach((s) => { targets[s.name.replace("target-", "")] = s.value; });
+      runBtn.disabled = f.elements.file.disabled = true;
+      error.textContent = "";
+      status.textContent = t("imp.running");
+      try {
+        const j = await api("POST", `/api/import/or6/${token}`, { targets, keepDuplicates: f.elements.keepDuplicates.checked });
+        imported = true;
+        token = "";
+        const byKind = Object.fromEntries(j.results.map((r) => [r.kind, r]));
+        table.querySelectorAll("tbody tr").forEach((tr) => {
+          const kind = tr.querySelector("select").name.replace("target-", "");
+          const r = byKind[kind];
+          const cell = tr.lastElementChild;
+          cell.textContent = r && r.target !== "skip" && (r.created || r.duplicates || r.failed)
+            ? t("imp.result", { created: fmt.format(r.created), dups: fmt.format(r.duplicates), failed: fmt.format(r.failed) }) : "–";
+          if (r && r.errors) cell.title = r.errors.join("\n");
+          tr.querySelector("select").disabled = true;
+        });
+        table.querySelector("thead th:last-child").textContent = t("imp.resultHead");
+        runBtn.hidden = keep.hidden = true;
+        status.textContent = t("imp.done");
+      } catch (err) {
+        status.textContent = "";
+        error.textContent = `${t("event.error")} ${err.message}`;
+      } finally {
+        runBtn.disabled = false;
+      }
+    });
+
+    const open = document.getElementById("import-button");
+    if (open) open.addEventListener("click", () => { reset(); impDialog.showModal(); });
+    impDialog.addEventListener("close", () => { if (imported) window.location.reload(); });
   }
 
   // Gemeinsamer Ablauf für einfache Dialoge: Speichern, Löschen, Fehler zeigen.

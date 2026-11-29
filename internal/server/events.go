@@ -33,6 +33,12 @@ func (s *Server) routesEvents() {
 }
 
 func (s *Server) guardWrite(next http.HandlerFunc) http.HandlerFunc {
+	return s.guard("application/json", maxBody, next)
+}
+
+// guard prüft schreibende Anfragen: eigener Kopf gegen CSRF, gleiche Herkunft,
+// erwarteter Inhaltstyp und Größenbegrenzung.
+func (s *Server) guard(mediaType string, limit int64, next http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get(csrfHeader) != "1" {
 			writeError(w, http.StatusForbidden, "missing_header", "Kopf "+csrfHeader+" fehlt")
@@ -47,12 +53,16 @@ func (s *Server) guardWrite(next http.HandlerFunc) http.HandlerFunc {
 		}
 		if r.Method != http.MethodDelete {
 			mt, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type"))
-			if mt != "application/json" {
-				writeError(w, http.StatusUnsupportedMediaType, "json_required", "Content-Type muss application/json sein")
+			if mt != mediaType {
+				code := "json_required"
+				if mediaType != "application/json" {
+					code = "bad_content_type"
+				}
+				writeError(w, http.StatusUnsupportedMediaType, code, "Content-Type muss "+mediaType+" sein")
 				return
 			}
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		next(w, r)
 	}
 }

@@ -162,10 +162,14 @@ func (s *Store) CreateTask(ctx context.Context, userID int64, t Task) (*Task, er
 		return nil, err
 	}
 	now := formatTime(time.Now())
+	done := doneValue(t.Done, now)
+	if t.Done && t.DoneAt != nil { // z. B. beim Import: ursprünglicher Zeitpunkt
+		done = formatTime(*t.DoneAt)
+	}
 	res, err := s.DB.ExecContext(ctx,
 		`INSERT INTO tasks (user_id, title, notes, due_date, priority, done_at, position, category_id, register_id, dirty, created_at, updated_at)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
-		userID, t.Title, t.Notes, nullable(t.Due), t.Priority, doneValue(t.Done, now), t.Position,
+		userID, t.Title, t.Notes, nullable(t.Due), t.Priority, done, t.Position,
 		nullable(t.CategoryID), reg, now, now)
 	if err != nil {
 		return nil, fmt.Errorf("Aufgabe anlegen: %w", err)

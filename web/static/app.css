@@ -621,7 +621,7 @@ body[data-tab-shape="notched"] .tab { border-start-end-radius: 14px 4px; border-
 
 /* ---------- Google ---------- */
 
-.google-button {
+.google-button, .import-button {
   display: inline-flex; align-items: center; gap: 6px;
   padding-block: 4px; padding-inline: 10px;
   border: 1px solid color-mix(in srgb, var(--lo-color-toolbar-text) 35%, transparent);
@@ -717,3 +717,17 @@ body[data-tab-shape="notched"] .tab { border-start-end-radius: 14px 4px; border-
   .tab:hover, .tab[aria-current="true"], [dir="rtl"] .tab:hover, [dir="rtl"] .tab[aria-current="true"] { transform: none; }
   .planner { grid-template-columns: 56px repeat(31, 1fr); }
 }
+
+/* ---------- Import aus Lotus Organizer ---------- */
+.import-dialog { inline-size: min(760px, calc(100vw - 32px)); border-block-start-color: var(--lo-color-cover); }
+.import-dialog form { max-block-size: calc(100vh - 60px); overflow-y: auto; }
+.import-hint, .import-status { margin: 0; font-size: 0.9rem; opacity: 0.85; }
+.import-dialog .import-file { flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; color: var(--lo-color-ink); font-size: 14px; }
+.import-dialog .import-file input { inline-size: auto; }
+.import-areas { inline-size: 100%; border-collapse: collapse; font-size: 0.92rem; }
+.import-areas th, .import-areas td { padding: 5px 6px; border-block-end: 1px solid var(--lo-color-line); text-align: start; }
+.import-areas thead th { font-weight: 600; opacity: 0.8; }
+.import-areas .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.import-areas tr.empty { opacity: 0.5; }
+.import-areas select { inline-size: 100%; }
+.import-warn { margin: 0; padding: 8px 10px; border-inline-start: 4px solid #d9a100; background: rgba(217, 161, 0, 0.12); font-size: 0.9rem; }

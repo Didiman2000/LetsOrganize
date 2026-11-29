@@ -57,13 +57,15 @@ Das Google-Token liegt verschlüsselt in der Datenbank; der Schlüssel `secret.k
 
 ## Daten aus Lotus Organizer übernehmen
 
-LetsOrganize liest Dateien von Lotus Organizer 6 (`.or6`) direkt – das alte Programm wird dafür nicht gebraucht. Zum Prüfen, was in einer Datei steht:
+LetsOrganize liest Dateien von Lotus Organizer 6 (`.or6`) direkt – das alte Programm wird dafür nicht gebraucht. In der Oberfläche: **Import** oben rechts, Datei wählen, Vorschau prüfen, **Übernehmen**. Jeder Bereich (Kalender, Aufgaben, Adressen, Notizen, Planer, Jahrestage, Anrufe) kommt in ein eigenes, neues Register bzw. einen lokalen Kalender; diese werden nicht mit Google abgeglichen. Wer möchte, wählt stattdessen das Standardregister – dann gehen Termine, Aufgaben und Adressen beim nächsten Abgleich zu Google. Bereits vorhandene Einträge werden erkannt und übersprungen, ein zweiter Import derselben Datei legt also nichts doppelt an.
+
+Zum Prüfen, was in einer Datei steht:
 
 ```sh
 go run ./cmd/or6lesen MeinOrganizer.or6
 ```
 
-Bisher werden Kalender, Aktivitäten, Jahrestage und Anrufe gelesen; Adressen, Notizen und Planer folgen, danach der Import in LetsOrganize. Wie das Dateiformat aufgebaut ist, steht am Anfang von `internal/or6/or6.go`.
+Wie das Dateiformat aufgebaut ist, steht am Anfang von `internal/or6/or6.go`. Hinweis: Eine .or6-Datei kann alte Zugangsdaten enthalten (etwa Notizseiten mit Passwörtern) – sie gehört nicht ins Repository; `*.or6` steht deshalb in `.gitignore`.
 
 ## Themen
 
@@ -119,6 +121,7 @@ internal/google        Anmeldung bei Google und Abgleich
 internal/secret        Verschlüsselung der Tokens
 internal/or6           Leser für Lotus-Organizer-6-Dateien
 cmd/or6lesen           Werkzeug: Inhalt einer .or6-Datei anzeigen
+internal/importer      Import einer .or6-Datei in Register
 internal/store/migrations  Schema als nummerierte SQL-Dateien
 internal/themes        Themen
 locales/               Übersetzungen
@@ -129,7 +132,7 @@ docs/                  Roadmap und Bilder
 
 ## English summary
 
-LetsOrganize is a browser-based personal organizer with the look and feel of a classic leather ring binder. It is a single Go binary (`go run .`, then open <http://127.0.0.1:8470>). Appearance is fully themeable via `theme.json` files, and the UI is multilingual from the start, including right-to-left languages. Google Calendar, Contacts and Tasks sync and import of old organizer data (CSV) are planned – see [docs/ROADMAP.md](docs/ROADMAP.md).
+LetsOrganize is a browser-based personal organizer with the look and feel of a classic leather ring binder. It is a single Go binary (`go run .`, then open <http://127.0.0.1:8470>). Appearance is fully themeable via `theme.json` files, and the UI is multilingual from the start, including right-to-left languages. It syncs with Google Calendar, Contacts and Tasks and imports Lotus Organizer 6 files (`.or6`) directly – see [docs/ROADMAP.md](docs/ROADMAP.md).
 
 LetsOrganize is not affiliated with or endorsed by HCL or IBM. “Lotus” and “Lotus Organizer” are trademarks of their respective owners.
 

@@ -37,6 +37,8 @@ const (
 	TableCalendar      = 1
 	TablePlanner       = 2
 	TableActivities    = 3
+	TableContacts      = 4
+	TableNotes         = 5
 	TableAnniversaries = 6
 	TableCalls         = 7
 )
@@ -55,6 +57,7 @@ func Decode(raw []byte) []byte {
 // Record ist ein Datensatz einer Tabelle.
 type Record struct {
 	Table    int
+	Sub      int // unterstes Byte der Kennung: 0 Datensatz, 0x10 Notizseite, 1 Kopf der Tabelle
 	Offset   int
 	Modified time.Time
 	Fields   map[int][]byte
@@ -72,13 +75,15 @@ func Records(d []byte) ([]Record, error) {
 		}
 		tag := binary.LittleEndian.Uint32(d[p:])
 		ln := int(binary.LittleEndian.Uint32(d[p+8:]))
-		if tag&0xFFFF00FF != 0 || ln < 52 || ln > 0x200000 || p+ln > len(d) {
+		sub := int(tag & 0xFF)
+		if tag&0xFFFF0000 != 0 || (sub != 0 && sub != 1 && sub != 0x10) || ln < 52 || ln > 0x200000 || p+ln > len(d) {
 			continue // frei, überholt, Verwaltung oder unplausibel
 		}
 		r, ok := parseRecord(d[p:p+ln], int(tag>>8&0xFF))
 		if !ok {
 			continue
 		}
+		r.Sub = sub
 		r.Offset = p
 		out = append(out, r)
 		p += (ln+3)&^3 - 4 // Blockinhalt überspringen (die Schleife addiert 4)
@@ -167,6 +172,62 @@ func (r *Record) Text(fid int) string {
 	return repair(string(utf16.Decode(u)))
 }
 
+// List liefert ein Feld mit mehreren Texten (durch U+0000 getrennt), etwa die
+// Telefonnummern eines Kontakts. Leere Plätze bleiben als "" erhalten, damit die
+// Position (Geschäftlich, Privat …) stimmt; Platzhalter aus Leerzeichen gelten als leer.
+func (r *Record) List(fid int) []string {
+	v, ok := r.Fields[fid]
+	if !ok || len(v) < 2 {
+		return nil
+	}
+	u := make([]uint16, 0, len(v)/2)
+	for i := 0; i+1 < len(v); i += 2 {
+		u = append(u, binary.LittleEndian.Uint16(v[i:]))
+	}
+	parts := strings.Split(string(utf16.Decode(u)), "\x00")
+	for len(parts) > 0 && parts[len(parts)-1] == "" {
+		parts = parts[:len(parts)-1]
+	}
+	for i := range parts {
+		parts[i] = strings.TrimSpace(repair(parts[i]))
+	}
+	return parts
+}
+
+// Text8 liefert ein Feld mit 8-Bit-Text (Windows-1252), etwa den Inhalt einer Notizseite.
+func (r *Record) Text8(fid int) string {
+	v := r.Fields[fid]
+	if i := indexByte(v, 0); i >= 0 {
+		v = v[:i]
+	}
+	return decode1252(v)
+}
+
+func indexByte(b []byte, c byte) int {
+	for i, x := range b {
+		if x == c {
+			return i
+		}
+	}
+	return -1
+}
+
+// Die Zeichen 0x80–0x9F weichen in Windows-1252 von Latin-1 ab.
+var cp1252 = [32]rune{'€', 0x81, '‚', 'ƒ', '„', '…', '†', '‡', 'ˆ', '‰', 'Š', '‹', 'Œ', 0x8D, 'Ž', 0x8F,
+	0x90, '‘', '’', '“', '”', '•', '–', '—', '˜', '™', 'š', '›', 'œ', 0x9D, 'ž', 'Ÿ'}
+
+func decode1252(b []byte) string {
+	var sb strings.Builder
+	for _, c := range b {
+		if c >= 0x80 && c < 0xA0 {
+			sb.WriteRune(cp1252[c-0x80])
+		} else {
+			sb.WriteRune(rune(c))
+		}
+	}
+	return sb.String()
+}
+
 // Alte Einträge (etwa vom Palm-Abgleich) enthalten Umlaute im DOS-Zeichensatz
 // CP850, die als Steuerzeichen U+0080…U+009F ankommen.
 var cp850 = map[rune]rune{
@@ -220,9 +281,69 @@ type Call struct {
 	Time                        time.Time
 	Notes                       string
 	Phone, AreaCode, Country    string
+	Extension                   string // Durchwahl
 	GivenName, FamilyName, Firm string
 	Status                      string
 	Categories                  []string
+}
+
+// Label einer Position in den Listen eines Kontakts (Telefon, E-Mail, Webseite).
+// Die Namen folgen den Exportspalten von Organizer 6.
+var (
+	phoneSlots = []string{"Geschäftlich", "Geschäftlich 2", "Geschäftlich 3", "Privat", "Privat 2", "Privat 3",
+		"Fax geschäftlich", "Fax geschäftlich 2", "Fax geschäftlich 3", "Fax privat", "Autotelefon", "Mobil",
+		"Pager", "Assistent", "Schule", "", "ISDN", "Andere"}
+	emailSlots   = []string{"Geschäftlich", "Geschäftlich 2", "Geschäftlich 3", "Privat", "Schule", "Andere"}
+	urlSlots     = []string{"Geschäftlich", "Geschäftlich 2", "Geschäftlich 3", "Privat", "Schule", "Andere"}
+	addressSlots = []string{"Geschäftlich", "Privat", "Geschäftlich 2", "Geschäftlich 3", "Privat 2", "Privat 3", "Allgemein"}
+)
+
+// Field ist ein Eintrag eines Kontakts mit Bezeichnung, z. B. Telefon „Mobil“.
+type Field struct {
+	Slot  int    // Position in Organizer (siehe phoneSlots usw.)
+	Label string // deutsche Bezeichnung wie im Original
+	Value string
+}
+
+// Address ist eine Anschrift eines Kontakts.
+type Address struct {
+	Slot                              int
+	Label                             string
+	Street, Zip, City, State, Country string
+}
+
+// Contact ist ein Eintrag im Adressbuch.
+type Contact struct {
+	Salutation, GivenName, FamilyName string
+	Position, Department, Company     string
+	Assistant, Partner                string
+	Birthday                          *time.Time
+	Notes                             string
+	Phones, Emails, URLs              []Field
+	Addresses                         []Address
+	Categories                        []string
+	Modified                          time.Time
+}
+
+// Note ist eine Seite im Notizbuch. Text ist der Inhalt als einfacher Text
+// (RTF wird umgewandelt).
+type Note struct {
+	Title      string
+	Text       string
+	Page       int
+	Categories []string
+	Modified   time.Time
+}
+
+// PlannerEntry ist ein Zeitraum im Jahresplaner. Key ist der Name des
+// Planerschlüssels (z. B. „Urlaub“), KeyIndex seine Nummer.
+type PlannerEntry struct {
+	First, Last time.Time
+	Notes       string
+	Key         string
+	KeyIndex    int
+	Row         int
+	Categories  []string
 }
 
 // Book ist der gelesene Inhalt einer Datei.
@@ -231,6 +352,10 @@ type Book struct {
 	Activities    []Activity
 	Anniversaries []Anniversary
 	Calls         []Call
+	Contacts      []Contact
+	Notes         []Note
+	Planner       []PlannerEntry
+	PlannerKeys   []string
 	Tables        map[int]int // Anzahl Datensätze je Tabelle, zur Kontrolle
 }
 
@@ -276,8 +401,47 @@ func Parse(raw []byte) (*Book, error) {
 	b := &Book{Tables: map[int]int{}}
 	for i := range recs {
 		r := &recs[i]
+		if r.Sub == 1 {
+			if r.Table == TablePlanner {
+				b.PlannerKeys = r.List(10)
+			}
+			continue
+		}
 		b.Tables[r.Table]++
 		switch r.Table {
+		case TablePlanner:
+			f, ok1 := r.Time(7)
+			l, ok2 := r.Time(8)
+			if !ok1 {
+				continue
+			}
+			if !ok2 || l.Before(f) {
+				l = f
+			}
+			k, _ := r.Int(19)
+			row, _ := r.Int(18)
+			b.Planner = append(b.Planner, PlannerEntry{First: f, Last: l, Notes: strings.TrimRight(r.Text(9), "\r\n "),
+				KeyIndex: k, Row: row, Categories: categories(r)})
+		case TableContacts:
+			if c, ok := parseContact(r); ok {
+				b.Contacts = append(b.Contacts, c)
+			}
+		case TableNotes:
+			title := strings.TrimSpace(r.Text(7))
+			text := r.Text8(8)
+			if strings.HasPrefix(text, "{\\rtf") {
+				text = RTFText(text)
+			}
+			text = strings.TrimSpace(strings.ReplaceAll(text, "\r\n", "\n"))
+			if title == "" && text == "" {
+				continue
+			}
+			page, _ := r.Int(9)
+			mod := r.Modified
+			if t, ok := r.Time(12); ok {
+				mod = t
+			}
+			b.Notes = append(b.Notes, Note{Title: title, Text: text, Page: page, Categories: categories(r), Modified: mod})
 		case TableCalendar:
 			s, ok1 := r.Time(7)
 			e, ok2 := r.Time(8)
@@ -303,15 +467,75 @@ func Parse(raw []byte) (*Book, error) {
 			t, _ := r.Time(7)
 			b.Calls = append(b.Calls, Call{Time: t, Notes: strings.TrimRight(r.Text(9), "\r\n "),
 				Phone: r.Text(18), GivenName: r.Text(19), FamilyName: r.Text(20), Firm: r.Text(21),
-				Status: r.Text(22), AreaCode: r.Text(25), Country: r.Text(26), Categories: categories(r)})
+				Status: r.Text(22), AreaCode: r.Text(25), Country: r.Text(26), Extension: r.Text(28), Categories: categories(r)})
+		}
+	}
+	for i := range b.Planner {
+		if k := b.Planner[i].KeyIndex; k < len(b.PlannerKeys) {
+			b.Planner[i].Key = strings.TrimSpace(b.PlannerKeys[k])
 		}
 	}
 	sort.SliceStable(b.Events, func(i, j int) bool { return b.Events[i].Start.Before(b.Events[j].Start) })
+	sort.SliceStable(b.Planner, func(i, j int) bool { return b.Planner[i].First.Before(b.Planner[j].First) })
+	sort.SliceStable(b.Notes, func(i, j int) bool { return b.Notes[i].Page < b.Notes[j].Page })
 	return b, nil
 }
 
 // Summary beschreibt den Inhalt in einer Zeile.
 func (b *Book) Summary() string {
-	return fmt.Sprintf("%d Termine, %d Aktivitäten, %d Jahrestage, %d Anrufe",
-		len(b.Events), len(b.Activities), len(b.Anniversaries), len(b.Calls))
+	return fmt.Sprintf("%d Termine, %d Aktivitäten, %d Adressen, %d Notizen, %d Planereinträge, %d Jahrestage, %d Anrufe",
+		len(b.Events), len(b.Activities), len(b.Contacts), len(b.Notes), len(b.Planner), len(b.Anniversaries), len(b.Calls))
+}
+
+func slotLabel(names []string, i int) string {
+	if i < len(names) && names[i] != "" {
+		return names[i]
+	}
+	return "Andere"
+}
+
+func fieldList(r *Record, fid int, names []string, ext []string) []Field {
+	var out []Field
+	for i, v := range r.List(fid) {
+		if v == "" {
+			continue
+		}
+		if i < len(ext) && ext[i] != "" {
+			v += "-" + ext[i]
+		}
+		out = append(out, Field{Slot: i, Label: slotLabel(names, i), Value: v})
+	}
+	return out
+}
+
+func at(l []string, i int) string {
+	if i < len(l) {
+		return l[i]
+	}
+	return ""
+}
+
+func parseContact(r *Record) (Contact, bool) {
+	c := Contact{
+		Salutation: strings.TrimSpace(r.Text(16)), GivenName: strings.TrimSpace(r.Text(17)), FamilyName: strings.TrimSpace(r.Text(19)),
+		Position: strings.TrimSpace(r.Text(22)), Company: strings.TrimSpace(r.Text(23)), Department: strings.TrimSpace(r.Text(25)),
+		Assistant: strings.TrimSpace(r.Text(27)), Partner: strings.TrimSpace(r.Text(43)),
+		Notes: strings.TrimSpace(strings.ReplaceAll(r.Text(39), "\r\n", "\n")), Categories: categories(r), Modified: r.Modified,
+		Birthday: timePtr(r, 41),
+	}
+	if c.GivenName == "" && c.FamilyName == "" && c.Company == "" {
+		return c, false // leere Karte
+	}
+	c.Phones = fieldList(r, 33, phoneSlots, r.List(34))
+	c.Emails = fieldList(r, 35, emailSlots, nil)
+	c.URLs = fieldList(r, 37, urlSlots, nil)
+	st, ci, sa, zi, co := r.List(28), r.List(29), r.List(30), r.List(31), r.List(32)
+	n := max(len(st), len(ci), len(sa), len(zi), len(co))
+	for i := 0; i < n; i++ {
+		a := Address{Slot: i, Label: slotLabel(addressSlots, i), Street: at(st, i), City: at(ci, i), State: at(sa, i), Zip: at(zi, i), Country: at(co, i)}
+		if a.Street+a.City+a.State+a.Zip+a.Country != "" {
+			c.Addresses = append(c.Addresses, a)
+		}
+	}
+	return c, true
 }

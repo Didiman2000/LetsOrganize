@@ -83,5 +83,29 @@ func main() {
 		}
 		fmt.Printf("  %s  %s %s %s  %s %s  %s\n", c.Time.Format(minute), c.GivenName, c.FamilyName, c.Firm, c.AreaCode, c.Phone, short(c.Notes))
 	}
-	fmt.Println("\nNoch nicht gelesen: Adressen, Notizen, Planer (folgt).")
+	fmt.Println("\nAdressen:")
+	for i, c := range b.Contacts {
+		if i == limit {
+			break
+		}
+		var tel []string
+		for _, p := range c.Phones {
+			tel = append(tel, p.Label+" "+p.Value)
+		}
+		fmt.Printf("  %s %s, %s  %s\n", c.GivenName, c.FamilyName, c.Company, strings.Join(tel, "; "))
+	}
+	fmt.Println("\nPlaner:")
+	for i, p := range b.Planner {
+		if i == limit {
+			break
+		}
+		fmt.Printf("  %s – %s  [%s]  %s\n", p.First.Format(day), p.Last.Format(day), p.Key, short(p.Notes))
+	}
+	fmt.Println("\nNotizen (nur Titel):")
+	for i, n := range b.Notes {
+		if i == limit {
+			break
+		}
+		fmt.Printf("  %d. %s (%d Zeichen)\n", n.Page, short(n.Title), len([]rune(n.Text)))
+	}
 }
