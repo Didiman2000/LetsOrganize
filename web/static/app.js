@@ -1633,10 +1633,30 @@
     return tabs.find((b) => b.dataset.tab === section && Number(b.dataset.register || 0) === currentReg) || defaultTab(section);
   }
 
+  // Wie im Original: Register bis einschließlich des aufgeschlagenen stehen am
+  // linken Rand, die folgenden rechts. Auf schmalen Bildschirmen bleiben alle
+  // in einer Reihe.
+  const tabsStart = document.getElementById("tabs-start");
+  const tabsEnd = document.getElementById("tabs-end");
+  const manageTab = document.getElementById("manage-registers");
+  const narrow = window.matchMedia("(max-width: 820px)");
+  function placeTabs(current) {
+    if (!tabsStart || !tabsEnd) return;
+    const i = tabs.indexOf(current);
+    const focused = document.activeElement;
+    tabs.forEach((b, k) => {
+      const nav = !narrow.matches && k <= i ? tabsStart : tabsEnd;
+      nav.insertBefore(b, nav === tabsEnd ? manageTab : null);
+    });
+    if (focused && tabs.includes(focused)) focused.focus(); // Umhängen nimmt sonst den Fokus weg
+  }
+  narrow.addEventListener("change", () => placeTabs(currentTab()));
+
   function render(animate) {
     binder.dataset.section = section;
     const tab = currentTab();
     tabs.forEach((b) => b.setAttribute("aria-current", String(b === tab)));
+    placeTabs(tab);
     setPaper(tab ? tab.dataset.paper : "lined");
     // Eigene Farbe des Registers für Überschriften und Linien der Seite.
     const v = tab ? colorValue(tab.dataset.color) : "";

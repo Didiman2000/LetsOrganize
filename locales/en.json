@@ -209,6 +209,7 @@
     "side.label": "Month overview and today’s date",
     "calendar.prevMonth": "Previous month",
     "calendar.nextMonth": "Next month",
-    "contact.letters": "Letters"
+    "contact.letters": "Letters",
+    "tabs.labelDone": "Registers turned over"
   }
 }

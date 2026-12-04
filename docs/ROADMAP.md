@@ -73,6 +73,7 @@ MCP-Schnittstelle für externe KI-Agenten (siehe Phase 7). Später: Gmail-Anbind
 - [x] Eigene Register je Typ anlegen, umbenennen, einfärben, sortieren, löschen; Lasche „+“ (/api/registers, Migration 0006)
 - [x] Seitenleiste links im Einband wie im Original: Monatskalender (Klick schlägt die Woche auf) und heutiges Datum mit Uhrzeit
 - [x] A–Z-Laschen am rechten Rand der Adressseite statt Buchstabenleiste
+- [x] Laschen wie im Original: Register bis zum aufgeschlagenen stehen links, die folgenden rechts
 - [ ] Erinnerungen, Kategorien
 
 ### Phase 4 – Google-Abgleich

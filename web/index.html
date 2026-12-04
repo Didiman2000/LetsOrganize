@@ -52,7 +52,8 @@
           </div>
           <section class="page page-end" id="page-end"></section>
         </div>
-        <nav class="tabs" aria-label="{{t .Lang "tabs.label"}}">
+        <nav class="tabs tabs-start" id="tabs-start" aria-label="{{t .Lang "tabs.labelDone"}}"></nav>
+        <nav class="tabs tabs-end" id="tabs-end" aria-label="{{t .Lang "tabs.label"}}">
           {{range .Tabs}}<button type="button" class="tab" data-tab="{{.ID}}" data-register="{{.Register}}" data-paper="{{.Paper}}" data-color="{{.Color}}"{{if .Default}} data-default{{end}}><span>{{.Label}}</span></button>{{end}}
           <button type="button" class="tab tab-manage" id="manage-registers" title="{{t .Lang "reg.manage"}}" aria-label="{{t .Lang "reg.manage"}}"><span>+</span></button>
         </nav>
