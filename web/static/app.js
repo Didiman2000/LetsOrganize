@@ -1764,6 +1764,92 @@
     if (before !== fmtNum.format(new Date().getDate())) renderMiniCal(); // Tageswechsel
   }, 30_000);
 
+  // ---------- Papierkorb ----------
+
+  const trashDialog = document.getElementById("trash-dialog");
+  if (trashDialog) {
+    const list = trashDialog.querySelector(".trash-list");
+    const error = trashDialog.querySelector(".dialog-error");
+    const emptyBtn = trashDialog.querySelector("[data-action=empty]");
+    let changed = false;
+    let reloadPage = false;
+
+    const dateOnly = fmt({ day: "numeric", month: "short", year: "numeric" });
+    const dateTime = fmt({ day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    const monthDay = fmt({ day: "numeric", month: "long" });
+    function detail(it) {
+      if (!it.detail) return "";
+      switch (it.kind) {
+        case "calendar": case "calls": return dateTime.format(new Date(it.detail));
+        case "todo": case "planner": return dateOnly.format(new Date(`${it.detail}T12:00:00`));
+        case "anniversaries": { const [m, d] = it.detail.split("-").map(Number); return monthDay.format(new Date(2000, m - 1, d)); }
+        case "register": return t("trash.items", { n: fmtNum.format(Number(it.detail)) });
+        default: return it.detail;
+      }
+    }
+
+    // Löschen und Leeren brauchen einen zweiten Klick.
+    function armed(btn, sureText, action) {
+      btn.addEventListener("click", async () => {
+        if (btn.dataset.armed !== "1") { btn.dataset.armed = "1"; btn.dataset.text = btn.textContent; btn.textContent = sureText; return; }
+        await action();
+      });
+    }
+
+    async function loadTrash() {
+      error.textContent = "";
+      let items = [];
+      try { items = await api("GET", "/api/trash"); } catch (err) { error.textContent = `${t("event.error")} ${err.message}`; }
+      emptyBtn.hidden = items.length === 0;
+      delete emptyBtn.dataset.armed;
+      emptyBtn.textContent = t("trash.emptyAll");
+      if (!items.length) { list.replaceChildren(el("li", { class: "soon" }, t("trash.none"))); return; }
+      list.replaceChildren(...items.map((it) => {
+        const run = async (fn) => {
+          try {
+            await fn();
+            changed = true;
+            if (it.kind === "register") reloadPage = true;
+          } catch (err) { error.textContent = `${t("event.error")} ${err.message}`; }
+          loadTrash();
+        };
+        const restore = el("button", { type: "button", title: it.synced ? t("trash.synced") : "",
+          onclick: () => run(() => api("POST", `/api/trash/${it.kind}/${it.id}/restore`, {})) }, t("trash.restore"));
+        const del = el("button", { type: "button", class: "danger" }, t("trash.delete"));
+        armed(del, t("trash.sure"), () => run(() => api("DELETE", `/api/trash/${it.kind}/${it.id}`)));
+        const where = it.registerName ? t("trash.inRegister", { name: it.registerName }) : "";
+        const meta = [detail(it), where, t("trash.deleted", { when: dateTime.format(new Date(it.deletedAt)) })].filter(Boolean).join(" · ");
+        return el("li", { class: "trash-row" },
+          el("span", { class: "trash-kind" }, it.kind === "register" ? t("trash.register") : t(`kind.${it.kind}`)),
+          el("span", { class: "trash-title" }, el("strong", {}, it.title || "–"), el("small", {}, meta)),
+          restore, del);
+      }));
+    }
+
+    armed(emptyBtn, t("trash.emptySure"), async () => {
+      try {
+        await api("DELETE", "/api/trash");
+        changed = true;
+        reloadPage = true; // gelöschte Register sind jetzt fort
+      } catch (err) { error.textContent = `${t("event.error")} ${err.message}`; }
+      loadTrash();
+    });
+
+    const openBtn = document.getElementById("trash-button");
+    if (openBtn) openBtn.addEventListener("click", async () => {
+      changed = reloadPage = false;
+      list.replaceChildren();
+      trashDialog.showModal();
+      await loadTrash();
+    });
+    trashDialog.addEventListener("close", async () => {
+      if (reloadPage) { window.location.reload(); return; }
+      if (!changed) return;
+      if (loaders[section]) await loaders[section]();
+      render(false);
+    });
+  }
+
   // Bild-auf/-ab blättert in der Kalenderwoche.
   document.addEventListener("keydown", (e) => {
     if (section !== "calendar" || e.target.closest("input, textarea, select")) return;

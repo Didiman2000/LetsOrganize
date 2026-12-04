@@ -210,6 +210,20 @@
     "calendar.prevMonth": "Previous month",
     "calendar.nextMonth": "Next month",
     "contact.letters": "Letters",
-    "tabs.labelDone": "Registers turned over"
+    "tabs.labelDone": "Registers turned over",
+    "trash.button": "Trash",
+    "trash.title": "Trash",
+    "trash.hint": "Deleted entries stay here until you delete them for good.",
+    "trash.none": "The trash is empty.",
+    "trash.restore": "Restore",
+    "trash.delete": "Delete",
+    "trash.sure": "Sure?",
+    "trash.emptyAll": "Empty trash",
+    "trash.emptySure": "Delete everything for good?",
+    "trash.register": "Register",
+    "trash.items": "{n} entries",
+    "trash.deleted": "deleted {when}",
+    "trash.inRegister": "Register “{name}”",
+    "trash.synced": "Will be created again at Google."
   }
 }

@@ -74,6 +74,8 @@ MCP-Schnittstelle für externe KI-Agenten (siehe Phase 7). Später: Gmail-Anbind
 - [x] Seitenleiste links im Einband wie im Original: Monatskalender (Klick schlägt die Woche auf) und heutiges Datum mit Uhrzeit
 - [x] A–Z-Laschen am rechten Rand der Adressseite statt Buchstabenleiste
 - [x] Laschen wie im Original: Register bis zum aufgeschlagenen stehen links, die folgenden rechts
+- [x] Papierkorb in der Seitenleiste: gelöschte Einträge und Register ansehen, wiederherstellen (bei Google wieder anlegen), endgültig löschen, leeren (/api/trash)
+- [ ] Papierkorb auch auf schmalen Bildschirmen erreichbar (dort ist die Seitenleiste ausgeblendet)
 - [ ] Erinnerungen, Kategorien
 
 ### Phase 4 – Google-Abgleich

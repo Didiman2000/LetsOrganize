@@ -43,6 +43,10 @@
         <aside class="sidebar" aria-label="{{t .Lang "side.label"}}">
           <div class="mini-cal" id="mini-cal"></div>
           <div class="today-box" id="today-box"></div>
+          <button type="button" class="trash-button" id="trash-button" title="{{t .Lang "trash.title"}}">
+            <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 10.5v6.5M14 10.5v6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>{{t .Lang "trash.button"}}</span>
+          </button>
         </aside>
         <div class="spread">
           <section class="page page-start" id="page-start" aria-live="polite"></section>
@@ -315,6 +319,20 @@
         <span class="spacer"></span>
         <button type="submit" value="cancel">{{t .Lang "google.close"}}</button>
         <button type="button" class="primary" data-action="run" hidden>{{t .Lang "imp.run"}}</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="event-dialog trash-dialog" id="trash-dialog">
+    <form method="dialog" novalidate>
+      <h2 class="dialog-title">{{t .Lang "trash.title"}}</h2>
+      <p class="import-hint">{{t .Lang "trash.hint"}}</p>
+      <ul class="trash-list"></ul>
+      <p class="dialog-error" role="alert"></p>
+      <div class="buttons">
+        <button type="button" class="danger" data-action="empty">{{t .Lang "trash.emptyAll"}}</button>
+        <span class="spacer"></span>
+        <button type="submit" value="cancel">{{t .Lang "google.close"}}</button>
       </div>
     </form>
   </dialog>

@@ -210,6 +210,20 @@
     "calendar.prevMonth": "الشهر السابق",
     "calendar.nextMonth": "الشهر التالي",
     "contact.letters": "الحروف",
-    "tabs.labelDone": "السجلات المقلوبة"
+    "tabs.labelDone": "السجلات المقلوبة",
+    "trash.button": "سلة المهملات",
+    "trash.title": "سلة المهملات",
+    "trash.hint": "تبقى الإدخالات المحذوفة هنا حتى تحذفها نهائيًا.",
+    "trash.none": "سلة المهملات فارغة.",
+    "trash.restore": "استعادة",
+    "trash.delete": "حذف",
+    "trash.sure": "هل أنت متأكد؟",
+    "trash.emptyAll": "إفراغ السلة",
+    "trash.emptySure": "حذف كل شيء نهائيًا؟",
+    "trash.register": "سجل",
+    "trash.items": "{n} إدخالات",
+    "trash.deleted": "حُذف {when}",
+    "trash.inRegister": "السجل «{name}»",
+    "trash.synced": "سيُنشأ من جديد في Google."
   }
 }

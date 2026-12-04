@@ -210,6 +210,20 @@
     "calendar.prevMonth": "Vorheriger Monat",
     "calendar.nextMonth": "Nächster Monat",
     "contact.letters": "Buchstaben",
-    "tabs.labelDone": "Aufgeschlagene Register"
+    "tabs.labelDone": "Aufgeschlagene Register",
+    "trash.button": "Papierkorb",
+    "trash.title": "Papierkorb",
+    "trash.hint": "Gelöschte Einträge bleiben hier, bis Du sie endgültig löschst.",
+    "trash.none": "Der Papierkorb ist leer.",
+    "trash.restore": "Wiederherstellen",
+    "trash.delete": "Löschen",
+    "trash.sure": "Wirklich?",
+    "trash.emptyAll": "Papierkorb leeren",
+    "trash.emptySure": "Alles endgültig löschen?",
+    "trash.register": "Register",
+    "trash.items": "{n} Einträge",
+    "trash.deleted": "gelöscht {when}",
+    "trash.inRegister": "Register „{name}“",
+    "trash.synced": "Wird bei Google wieder angelegt."
   }
 }

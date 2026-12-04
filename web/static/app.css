@@ -797,3 +797,34 @@ body[data-tab-shape="notched"] .tabs-start .tab { border-radius: 0; border-start
 .today-text strong { color: var(--lo-tab-calendar); }
 .today-time { opacity: 0.7; font-variant-numeric: tabular-nums; }
 @media (max-width: 1000px) { .sidebar { display: none; } }
+
+/* ---------- Papierkorb ---------- */
+.trash-button {
+  margin-block-start: auto;
+  align-self: center;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 6px 10px;
+  border: 0; border-radius: 6px;
+  background: none;
+  color: var(--lo-color-stitch);
+  font: inherit; font-size: 12px;
+  cursor: pointer;
+  opacity: 0.85;
+}
+.trash-button svg { inline-size: 34px; block-size: 34px; }
+.trash-button:hover, .trash-button:focus-visible { opacity: 1; background: rgba(255, 255, 255, 0.08); }
+.trash-dialog { inline-size: min(760px, calc(100vw - 32px)); }
+.trash-dialog form { max-block-size: calc(100vh - 60px); overflow-y: auto; }
+.trash-list { list-style: none; margin: 0; padding: 0; max-block-size: 55vh; overflow-y: auto; }
+.trash-row {
+  display: grid; grid-template-columns: 92px 1fr auto auto; gap: 8px; align-items: center;
+  padding-block: 6px;
+  border-block-end: 1px solid var(--lo-color-line);
+}
+.trash-kind { font-size: 12px; opacity: 0.7; }
+.trash-title { display: flex; flex-direction: column; min-inline-size: 0; }
+.trash-title strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trash-title small { font-size: 12px; opacity: 0.7; }
+.trash-row button { font: inherit; font-size: 13px; }
+@media (max-width: 620px) { .trash-row { grid-template-columns: 1fr auto auto; } .trash-kind { display: none; } }
+.trash-row .danger { color: var(--lo-color-accent); }

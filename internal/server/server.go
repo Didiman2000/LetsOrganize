@@ -101,6 +101,7 @@ func New(cfg Config) (*Server, error) {
 		s.routesRegisters()
 		s.routesCalendars()
 		s.routesImport()
+		s.routesTrash()
 		if cfg.Google != nil {
 			s.routesGoogle()
 		}
