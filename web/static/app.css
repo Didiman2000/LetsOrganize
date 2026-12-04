@@ -71,7 +71,7 @@ body {
 }
 
 .binder {
-  inline-size: min(1240px, 100%);
+  inline-size: min(1420px, 100%);
   /* Platz für die überstehenden Register */
   padding-inline-end: 46px;
 }
@@ -99,7 +99,11 @@ body {
   pointer-events: none;
 }
 
+.cover { display: flex; gap: 18px; }
+
 .spread {
+  flex: 1 1 auto;
+  min-inline-size: 0;
   position: relative;
   display: flex;
   align-items: stretch;
@@ -476,20 +480,28 @@ body[data-tab-shape="notched"] .tab { border-start-end-radius: 14px 4px; border-
   font: inherit; font-size: 14px;
 }
 .contact-search:focus { outline: 2px solid var(--section-color); outline-offset: -1px; }
-.az { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 3px; margin-block-end: 12px; }
-.az button {
-  min-inline-size: 26px; block-size: 26px;
-  padding-inline: 3px;
-  border: 1px solid var(--lo-color-paper-edge);
-  border-radius: 4px;
-  background: var(--lo-color-paper);
+/* A–Z-Laschen am äußeren Rand der rechten Seite */
+.binder[data-section="addresses"] .page-end { padding-inline-end: 46px; }
+.az-tabs {
+  position: absolute; z-index: 2;
+  inset-block: 8px; inset-inline-end: 0;
+  inline-size: 28px;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.az-tabs button {
+  flex: 1 1 0; min-block-size: 0;
+  padding: 0;
+  border: 1px solid var(--lo-color-paper-edge); border-inline-end: 0;
+  border-start-start-radius: 6px; border-end-start-radius: 6px;
+  background: color-mix(in srgb, var(--lo-color-paper) 88%, var(--lo-color-ink-soft));
   color: var(--lo-color-ink-soft);
-  font-family: var(--lo-font-heading); font-size: 14px;
+  font-family: var(--lo-font-heading); font-size: 12px; line-height: 1;
   opacity: 0.55;
   cursor: pointer;
 }
-.az button.has { color: var(--section-color); border-color: color-mix(in srgb, var(--section-color) 40%, var(--lo-color-paper-edge)); opacity: 1; }
-.az button.current { background: var(--section-color); border-color: var(--section-color); color: #fff; opacity: 1; }
+.az-tabs button.has { color: var(--section-color); opacity: 1; }
+.az-tabs button:hover { filter: brightness(0.95); }
+.az-tabs button.current { background: var(--section-color); border-color: var(--section-color); color: #fff; opacity: 1; }
 .contacts { position: relative; z-index: 1; list-style: none; margin: 0; padding: 0; }
 .contact-row {
   display: flex; align-items: baseline; gap: 10px;
@@ -731,3 +743,40 @@ body[data-tab-shape="notched"] .tab { border-start-end-radius: 14px 4px; border-
 .import-areas tr.empty { opacity: 0.5; }
 .import-areas select { inline-size: 100%; }
 .import-warn { margin: 0; padding: 8px 10px; border-inline-start: 4px solid #d9a100; background: rgba(217, 161, 0, 0.12); font-size: 0.9rem; }
+
+/* ---------- Seitenleiste im Einband (links) ---------- */
+.sidebar { position: relative; z-index: 1; flex: 0 0 178px; display: flex; flex-direction: column; gap: 14px; }
+.mini-cal, .today-box {
+  padding: 8px;
+  border: 1px solid var(--lo-color-paper-edge);
+  border-radius: 6px;
+  background: var(--lo-color-paper);
+  color: var(--lo-color-ink);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.35);
+}
+.mini-head { display: flex; align-items: center; justify-content: space-between; margin-block-end: 4px; }
+.mini-head button { padding: 0 4px; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.mini-head .mini-title { font-family: var(--lo-font-heading); font-size: 13px; font-weight: 600; color: var(--lo-tab-calendar); }
+.mini-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; text-align: center; }
+.mini-wd { padding-block: 2px; font-size: 10px; opacity: 0.6; }
+.mini-day {
+  padding-block: 2px; padding-inline: 0;
+  border: 0; border-radius: 3px;
+  background: none; color: inherit;
+  font: inherit; font-size: 12px; font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.mini-day.other { opacity: 0.4; }
+.mini-day.shown { background: color-mix(in srgb, var(--lo-tab-calendar) 18%, transparent); }
+.mini-day.today { background: var(--lo-tab-calendar); color: #fff; font-weight: 700; }
+.mini-day:hover { outline: 1px solid var(--lo-tab-calendar); }
+.today-box { display: flex; align-items: center; gap: 10px; }
+.today-day {
+  padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--lo-tab-calendar); font-family: var(--lo-font-heading); font-size: 40px; line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.today-text { display: flex; flex-direction: column; font-size: 12px; line-height: 1.35; }
+.today-text strong { color: var(--lo-tab-calendar); }
+.today-time { opacity: 0.7; font-variant-numeric: tabular-nums; }
+@media (max-width: 1000px) { .sidebar { display: none; } }

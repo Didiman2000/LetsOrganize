@@ -1489,7 +1489,8 @@
       contactLetter = alphabet.find((l) => used.has(l)) || (used.has("#") ? "#" : alphabet[0]);
     }
     const letters = [...alphabet, "#"];
-    const strip = el("div", { class: "az", role: "tablist" }, ...letters.map((l) =>
+    // Buchstaben als Laschen am äußeren Rand der rechten Seite, wie im Original.
+    const strip = el("nav", { class: "az-tabs", "aria-label": t("contact.letters") }, ...letters.map((l) =>
       el("button", {
         type: "button",
         class: `${used.has(l) ? "has" : ""}${!contactSearch && l === contactLetter ? " current" : ""}`,
@@ -1520,10 +1521,10 @@
       el("header", { class: "page-head" }, el("h1", {}, tabTitle()),
         el("span", { class: "meta" }, t("contact.count", { n: fmtNum.format(contacts.length) }))),
       contactsLoaded ? search : "",
-      strip,
       list
     );
     pageEnd.replaceChildren(
+      strip,
       contactSelected
         ? contactCard(contactSelected)
         : el("div", { class: "contact-empty" },
@@ -1643,6 +1644,7 @@
     else binder.style.removeProperty("--section-color");
     ({ calendar: renderCalendar, todo: renderTodo, addresses: renderAddresses, notes: renderNotes, planner: renderPlanner,
        anniversaries: renderAnniversaries, calls: renderCalls }[section] || renderCalendar)();
+    renderSidebar();
     if (animate) turn();
   }
 
@@ -1664,6 +1666,83 @@
       render(true);
     })
   );
+
+  // ---------- Seitenleiste: Monatskalender und heutiger Tag ----------
+
+  const miniCal = document.getElementById("mini-cal");
+  const todayBox = document.getElementById("today-box");
+  let miniMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
+  // Kalender in der Woche des Tages d aufschlagen.
+  async function openDay(d) {
+    await noteSaving;
+    const tab = defaultTab("calendar");
+    section = "calendar";
+    currentReg = Number((tab && tab.dataset.register) || 0);
+    weekAnchor = startOfWeek(d);
+    await loadWeek();
+    render(true);
+  }
+
+  function renderMiniCal() {
+    if (!miniCal) return;
+    const y = miniMonth.getFullYear();
+    const m = miniMonth.getMonth();
+    const today = new Date();
+    const shownFrom = section === "calendar" ? weekAnchor : null;
+    const shownTo = shownFrom && addDays(shownFrom, 7);
+    const step = (n) => { miniMonth = new Date(y, m + n, 1); renderMiniCal(); };
+    const head = el("div", { class: "mini-head" },
+      el("button", { type: "button", "aria-label": t("calendar.prevMonth"), title: t("calendar.prevMonth"), onclick: () => step(-1) }, rtl ? "›" : "‹"),
+      el("button", { type: "button", class: "mini-title", title: t("calendar.today"),
+        onclick: () => { miniMonth = new Date(today.getFullYear(), today.getMonth(), 1); renderMiniCal(); } },
+        fmt({ month: "long", year: "numeric" }).format(miniMonth)),
+      el("button", { type: "button", "aria-label": t("calendar.nextMonth"), title: t("calendar.nextMonth"), onclick: () => step(1) }, rtl ? "‹" : "›"));
+    const first = startOfWeek(miniMonth);
+    const wd = fmt({ weekday: "narrow" });
+    const grid = el("div", { class: "mini-grid", role: "grid" },
+      ...Array.from({ length: 7 }, (_, i) => el("span", { class: "mini-wd", "aria-hidden": "true" }, wd.format(addDays(first, i)))));
+    const long = fmt({ weekday: "long", day: "numeric", month: "long", year: "numeric" });
+    for (let i = 0; i < 42; i++) {
+      const d = addDays(first, i);
+      if (i >= 35 && d.getMonth() !== m) break;
+      const cls = ["mini-day"];
+      if (d.getMonth() !== m) cls.push("other");
+      if (sameDay(d, today)) cls.push("today");
+      if (shownFrom && d >= shownFrom && d < shownTo) cls.push("shown");
+      grid.append(el("button", { type: "button", class: cls.join(" "), "aria-label": long.format(d), onclick: () => openDay(d) }, fmtNum.format(d.getDate())));
+    }
+    miniCal.replaceChildren(head, grid);
+  }
+
+  function renderToday() {
+    if (!todayBox) return;
+    const now = new Date();
+    todayBox.replaceChildren(
+      el("button", { type: "button", class: "today-day", title: t("calendar.today"), onclick: () => { miniMonth = new Date(now.getFullYear(), now.getMonth(), 1); openDay(now); } },
+        fmtNum.format(now.getDate())),
+      el("div", { class: "today-text" },
+        el("strong", {}, fmt({ weekday: "long" }).format(now)),
+        el("span", {}, fmt({ day: "numeric", month: "short", year: "numeric" }).format(now)),
+        el("span", { class: "today-time" }, fmt({ hour: "2-digit", minute: "2-digit" }).format(now))));
+  }
+
+  let miniAnchor = null;
+  function renderSidebar() {
+    // Blättert der Kalender in einen anderen Monat, folgt die Monatsübersicht.
+    if (section === "calendar" && +weekAnchor !== +miniAnchor) {
+      miniAnchor = weekAnchor;
+      const mid = addDays(weekAnchor, 3);
+      miniMonth = new Date(mid.getFullYear(), mid.getMonth(), 1);
+    }
+    renderMiniCal();
+    renderToday();
+  }
+  setInterval(() => {
+    const before = todayBox && todayBox.querySelector(".today-day")?.textContent;
+    renderToday();
+    if (before !== fmtNum.format(new Date().getDate())) renderMiniCal(); // Tageswechsel
+  }, 30_000);
 
   // Bild-auf/-ab blättert in der Kalenderwoche.
   document.addEventListener("keydown", (e) => {

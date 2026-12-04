@@ -40,6 +40,10 @@
   <main class="desk">
     <div class="binder" id="binder" data-section="calendar" data-lang="{{.Lang}}" data-week-start="{{.WeekStart}}" data-alphabet="{{.Alphabet}}">
       <div class="cover">
+        <aside class="sidebar" aria-label="{{t .Lang "side.label"}}">
+          <div class="mini-cal" id="mini-cal"></div>
+          <div class="today-box" id="today-box"></div>
+        </aside>
         <div class="spread">
           <section class="page page-start" id="page-start" aria-live="polite"></section>
           <div class="rings" aria-hidden="true">

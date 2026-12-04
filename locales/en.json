@@ -205,6 +205,10 @@
     "imp.result": "{created} imported, {dups} already there, {failed} errors",
     "imp.done": "Done. The page reloads when you close this dialog.",
     "imp.newName": "{name} (Organizer)",
-    "imp.resultHead": "Result"
+    "imp.resultHead": "Result",
+    "side.label": "Month overview and today’s date",
+    "calendar.prevMonth": "Previous month",
+    "calendar.nextMonth": "Next month",
+    "contact.letters": "Letters"
   }
 }

@@ -205,6 +205,10 @@
     "imp.result": "{created} übernommen, {dups} schon vorhanden, {failed} Fehler",
     "imp.done": "Fertig. Beim Schließen wird die Seite neu geladen.",
     "imp.newName": "{name} (Organizer)",
-    "imp.resultHead": "Ergebnis"
+    "imp.resultHead": "Ergebnis",
+    "side.label": "Monatsübersicht und heutiges Datum",
+    "calendar.prevMonth": "Vorheriger Monat",
+    "calendar.nextMonth": "Nächster Monat",
+    "contact.letters": "Buchstaben"
   }
 }

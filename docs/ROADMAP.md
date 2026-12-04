@@ -71,6 +71,8 @@ MCP-Schnittstelle für externe KI-Agenten (siehe Phase 7). Später: Gmail-Anbind
 - [x] Jahrestage: eigene Jahrestage plus Geburtstage aus dem Adressbuch, Alter, Sprung zum Kontakt (/api/anniversaries)
 - [x] Anrufe: eigenes Register mit Status geplant/Rückruf/erledigt, Telefon aus dem Adressbuch (/api/calls, Migration 0006)
 - [x] Eigene Register je Typ anlegen, umbenennen, einfärben, sortieren, löschen; Lasche „+“ (/api/registers, Migration 0006)
+- [x] Seitenleiste links im Einband wie im Original: Monatskalender (Klick schlägt die Woche auf) und heutiges Datum mit Uhrzeit
+- [x] A–Z-Laschen am rechten Rand der Adressseite statt Buchstabenleiste
 - [ ] Erinnerungen, Kategorien
 
 ### Phase 4 – Google-Abgleich

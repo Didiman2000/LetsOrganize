@@ -205,6 +205,10 @@
     "imp.result": "تم استيراد {created}، و{dups} موجودة مسبقًا، و{failed} أخطاء",
     "imp.done": "تم. ستُعاد تحميل الصفحة عند إغلاق هذه النافذة.",
     "imp.newName": "{name} (Organizer)",
-    "imp.resultHead": "النتيجة"
+    "imp.resultHead": "النتيجة",
+    "side.label": "نظرة على الشهر وتاريخ اليوم",
+    "calendar.prevMonth": "الشهر السابق",
+    "calendar.nextMonth": "الشهر التالي",
+    "contact.letters": "الحروف"
   }
 }
